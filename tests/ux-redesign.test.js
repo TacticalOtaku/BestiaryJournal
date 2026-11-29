@@ -241,10 +241,8 @@ test("BestiaryApp switches to collection workspace in-place without closing and 
   assert.equal(fallbackContext.isOverview, true);
 });
 
-test("UX redesign invariants hold across templates, custom silhouette SVG, and CSS rules", () => {
-  assert.equal(SILHOUETTE_PLACEHOLDER, "modules/bestiary-journal/assets/unknown-creature.svg");
-  const svg = readFileSync(join(process.cwd(), "assets/unknown-creature.svg"), "utf8");
-  assert.match(svg, /<svg\b/);
+test("UX redesign invariants hold across templates, the core placeholder, and CSS rules", () => {
+  assert.equal(SILHOUETTE_PLACEHOLDER, "icons/svg/mystery-man.svg");
 
   for (const templatePath of ["templates/bestiary-main.hbs", "templates/section-view.hbs"]) {
     const html = readFileSync(join(process.cwd(), templatePath), "utf8");
@@ -262,6 +260,7 @@ test("UX redesign invariants hold across templates, custom silhouette SVG, and C
   assert.doesNotMatch(creatureHtml, /creature-key-stats|creature-info-grid/);
 
   const frameCss = readFileSync(join(process.cwd(), "styles/frame.css"), "utf8");
+  assert.match(frameCss, /\.bestiary-art\.is-art-bound > img:not\(\[src\]\)\s*\{[^}]*visibility:\s*hidden/);
   assert.match(frameCss, /\.bestiary-app:is\(\.minimized,\s*\.minimizing\)/);
 
   const libraryCss = readFileSync(join(process.cwd(), "styles/library.css"), "utf8");
@@ -290,10 +289,7 @@ test("UX redesign invariants hold across templates, custom silhouette SVG, and C
   assert.match(frameCssNew, /\.toolbar-search/);
   assert.match(frameCssNew, /\.window-kicker/);
   assert.match(frameCssNew, /\.inline-tip/);
-  assert.match(
-    frameCssNew,
-    /\.bestiary-frame:not\(\.is-silhouette,\s*\.is-placeholder,\s*\.bestiary-art\)::after/,
-  );
+  assert.doesNotMatch(frameCssNew, /bestiary-art-glint|\.bestiary-(?:frame|art)[^{]*::after/);
 
   const creatureCss = readFileSync(join(process.cwd(), "styles/creature.css"), "utf8");
   assert.doesNotMatch(creatureCss, /container:\s*bestiary-card/);

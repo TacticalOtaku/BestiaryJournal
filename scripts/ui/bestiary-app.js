@@ -234,13 +234,15 @@ export class BestiaryApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const creatures = buildCreatureRows(visibleSections, inputs);
     const byDate = creatures.toSorted((a, b) => b.addedAt - a.addedAt);
     const favoriteCreatures = byDate.filter((creature) => creature.isFavorite);
+    // "Recently added" would otherwise tell players how many creatures the GM added; they only see the ones they know something about.
+    const recentPool = isGM ? byDate : byDate.filter((creature) => creature.viewerTier > MIN_RESEARCH_TIER);
     const isCollection = this._activeView === "collection";
     const displayed = isCollection
       ? []
       : {
           overview: creatures,
           all: creatures,
-          recent: byDate.slice(0, RECENT_LIMIT),
+          recent: recentPool.slice(0, RECENT_LIMIT),
           favorites: favoriteCreatures,
           notes: [],
         }[this._activeView];
@@ -261,7 +263,7 @@ export class BestiaryApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     return {
       sections,
-      recentCreatures: byDate.slice(0, 8),
+      recentCreatures: recentPool.slice(0, 8),
       displayedCreatures: displayed,
       totalCreatures: creatures.length,
       favoriteCount: favoriteCreatures.length,

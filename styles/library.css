@@ -751,11 +751,14 @@
 .collection-card-art img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* Same fit as the frozen poster, so hovering never changes the framing. */
+  object-fit: contain;
   display: block;
 }
 
-.collection-card.is-hidden-entry .collection-card-art img {
+.collection-card.is-hidden-entry .collection-card-art:not(.is-art-ready) img,
+.collection-card.is-hidden-entry .collection-card-art.is-art-ready:not(.is-art-active) > .bestiary-art-poster,
+.collection-card.is-hidden-entry .collection-card-art.is-art-active > img {
   opacity: 0.65;
 }
 

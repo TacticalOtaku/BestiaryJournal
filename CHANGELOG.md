@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.2
+
+### Changed
+
+- **Recently added**: Players only see creatures they know something about in the **Recently added** shelf on the overview and in the **Recent** view, so "Unknown creature" cards no longer reveal that the GM added new creatures. The GM still sees all of them.
+- **Cover sheen**: Removed the light sheen that swept across covers and creature art on hover.
+
+### Fixed
+
+- **Collection cover hover**: Removed the hover zoom on collection and family covers. The hover image used `cover` while the frozen poster used `contain`, so covers jumped to a zoomed crop, and hidden collections showed both layers at once. Hover now keeps the same framing, and the backdrop no longer shifts or scales.
+- **Cover editor buttons**: In the collection and family editor, an uploaded cover no longer covers the **Choose image** and **Clear** buttons, so the cover can be changed or removed again.
+- **Unknown creatures**: Removed the custom unknown-creature silhouette (`assets/unknown-creature.svg`), which was drawn in the corner under uploaded covers. Unknown creatures use Foundry's `mystery-man.svg` placeholder again, in cards, lists, the creature sheet and chat. A load-error fallback no longer swaps in the placeholder once cover art has been drawn, and the emptied source image under drawn artwork stays hidden, so hidden collections show no broken-image glyph.
+
+### Validation
+
+- 210 automated unit tests pass, together with ESLint, Prettier, project/manifest validation, and Night/Parchment contrast checks.
+
 ## 0.7.1
 
 ### Fixed

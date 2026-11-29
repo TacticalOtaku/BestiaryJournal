@@ -53,6 +53,8 @@
 }
 .tile-editor-preview-actions {
   position: absolute;
+  /* `.bestiary-frame > img` is lifted to z-index 1; the buttons must sit above an uploaded cover. */
+  z-index: 3;
   inset: auto 10px 10px 10px;
   display: flex;
   gap: 7px;

@@ -67,7 +67,7 @@ Creature knowledge is tracked per player along a customizable research ladder (4
 
 | Default Tier | Revealed by default                                                                                                                           |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Unknown**  | Silhouette instead of portrait; name, creature type, and statistics hidden                                                                    |
+| **Unknown**  | Foundry's placeholder instead of the portrait; name, creature type, and statistics hidden                                                     |
 | **Rumors**   | Portrait, name, creature type, and size                                                                                                       |
 | **Studied**  | AC, HP, CR, speed, ability scores, skills, senses, languages, damage resistances, traits, and actions                                         |
 | **Mastered** | Alignment, XP, immunities, vulnerabilities, damage modifiers, condition immunities, bonus/legendary actions, reactions, spells, gear, and bio |
@@ -101,7 +101,7 @@ Creature knowledge is tracked per player along a customizable research ladder (4
 
 - **Editorial Codex layout & Look drawer** (user & client preferences): Clean editorial typography and docked sheet inspector responsive to each Foundry window's width (`@container`), with **Night**, **Parchment**, **Auto**, and **Match AIM** themes (integrates with _AIM: Actor Window_), 6 accent colors, 2 density modes (**Comfortable** / **Compact**), 3 collection cover sizes (**Small** / **Medium** / **Large**), and motion levels respecting OS reduced-motion and Foundry low-performance mode.
 - **Bundled typography:** Built on the unified **Onest** variable font (`Latin` + `Cyrillic`) across headings, UI, and tabular numeric metrics.
-- **Smart framing & animated art:** Unknown creatures display a custom archival silhouette tailored for dark and light themes; collection covers show the full artwork over a blurred backdrop; creature portraits and tokens support focal-point cropping, and animated GIF/WebP art plays on hover or keyboard focus.
+- **Smart framing & animated art:** Unknown creatures display Foundry's placeholder portrait; collection covers show the full artwork over a blurred backdrop; creature portraits and tokens support focal-point cropping, and animated GIF/WebP art plays on hover or keyboard focus.
 
 ### Built for GMs & Players
 

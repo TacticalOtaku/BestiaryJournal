@@ -154,6 +154,9 @@ function registerImageFallback() {
       const img = event.target;
       if (!(img instanceof HTMLImageElement) || !img.closest(".bestiary-app") || img.dataset.bestiaryFallback)
         return;
+      // Artwork frames drop the source once their canvases are drawn; that is not a broken image.
+      if (!img.getAttribute("src") || img.closest(".bestiary-art")?.classList.contains("is-art-ready"))
+        return;
       img.dataset.bestiaryFallback = "true";
       img.src = SILHOUETTE_PLACEHOLDER;
     },

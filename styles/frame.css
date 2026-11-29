@@ -205,19 +205,12 @@
   transition: transform calc(var(--suite-art-duration, 700ms) * 0.75) var(--suite-ease);
 }
 
-.bestiary-frame.is-silhouette {
-  background: radial-gradient(circle at 50% 44%, var(--suite-accent-soft), var(--suite-sunken) 78%);
-}
-
 .bestiary-frame.is-silhouette > img {
-  padding: 13%;
-  object-fit: contain;
-  opacity: 0.82;
+  filter: brightness(0) invert(1) opacity(0.32);
 }
 
 .bestiary-app[data-theme="parchment"] .bestiary-frame.is-silhouette > img {
-  opacity: 1;
-  filter: brightness(0) opacity(0.68);
+  filter: brightness(0) opacity(0.42);
 }
 
 /* Foundry's placeholder art is white: neutralize it in both Night and Parchment themes. */
@@ -231,27 +224,6 @@
 
 .bestiary-frame.is-thumb {
   border-radius: 7px;
-}
-
-/* Subtle specular sheen on interactive cover frames (only when full motion is active). */
-.bestiary-frame:not(.is-silhouette, .is-placeholder, .bestiary-art)::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 16%) 50%, transparent 62%);
-  transform: translateX(-125%);
-}
-
-:is(.creature-card, .collection-card, .family-showcase-card):hover
-  .bestiary-frame:not(.is-silhouette, .is-placeholder, .bestiary-art)::after {
-  transform: translateX(125%);
-  transition: transform var(--suite-art-duration, 700ms) var(--suite-ease);
-}
-
-.bestiary-app:not([data-motion="full"]) .bestiary-frame::after {
-  display: none;
 }
 
 /* Full artwork over a frozen colour backdrop: only the backdrop fills by cropping. */
@@ -293,6 +265,11 @@
   opacity: 0;
 }
 
+.bestiary-art.is-art-bound > img:not([src]) {
+  /* The source is dropped once the poster is drawn; never show the empty image (broken glyph and alt text). */
+  visibility: hidden;
+}
+
 .bestiary-art.is-art-active > img {
   opacity: 1;
 }
@@ -313,32 +290,7 @@
 }
 
 .bestiary-art.is-art-active > .bestiary-art-backdrop {
-  transform: translateY(-3px) scale(1.03);
   opacity: 0.56;
-}
-
-.bestiary-art:not(.is-silhouette, .is-placeholder)::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 14%) 50%, transparent 70%);
-  transform: translateX(-130%);
-}
-
-.bestiary-art.is-art-active:not(.is-silhouette, .is-placeholder)::after {
-  animation: bestiary-art-glint 850ms var(--suite-ease) both;
-}
-
-@keyframes bestiary-art-glint {
-  to {
-    transform: translateX(130%);
-  }
-}
-
-.bestiary-app:not([data-motion="full"]) .bestiary-art::after {
-  display: none;
 }
 
 .bestiary-app:not([data-motion="full"]) .bestiary-art.is-art-ready > img {
@@ -354,9 +306,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bestiary-art::after {
-    display: none;
-  }
   .bestiary-art.is-art-ready > img {
     opacity: 0;
   }
