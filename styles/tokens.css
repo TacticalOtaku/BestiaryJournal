@@ -53,20 +53,108 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* unbounded-cyrillic-ext-wght-normal */
+@font-face {
+  font-family: "Bestiary Unbounded";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(../assets/fonts/unbounded-cyrillic-ext-wght-normal.woff2) format("woff2-variations");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+/* unbounded-cyrillic-wght-normal */
+@font-face {
+  font-family: "Bestiary Unbounded";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(../assets/fonts/unbounded-cyrillic-wght-normal.woff2) format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+/* unbounded-latin-ext-wght-normal */
+@font-face {
+  font-family: "Bestiary Unbounded";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(../assets/fonts/unbounded-latin-ext-wght-normal.woff2) format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* unbounded-latin-wght-normal */
+@font-face {
+  font-family: "Bestiary Unbounded";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(../assets/fonts/unbounded-latin-wght-normal.woff2) format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* jetbrains-mono-cyrillic-ext-wght-normal */
+@font-face {
+  font-family: "Bestiary JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url(../assets/fonts/jetbrains-mono-cyrillic-ext-wght-normal.woff2) format("woff2-variations");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+/* jetbrains-mono-cyrillic-wght-normal */
+@font-face {
+  font-family: "Bestiary JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url(../assets/fonts/jetbrains-mono-cyrillic-wght-normal.woff2) format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+/* jetbrains-mono-latin-ext-wght-normal */
+@font-face {
+  font-family: "Bestiary JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url(../assets/fonts/jetbrains-mono-latin-ext-wght-normal.woff2) format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* jetbrains-mono-latin-wght-normal */
+@font-face {
+  font-family: "Bestiary JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url(../assets/fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 .bestiary-app {
-  /* surfaces: window, panel, raised control, inset */
-  --suite-bg: #0e1016;
-  --suite-surface: #151821;
-  --suite-raised: #1c202c;
-  --suite-sunken: #0c0e13;
-  --suite-border: rgb(255 255 255 / 8%);
-  --suite-border-strong: rgb(255 255 255 / 16%);
-  --suite-hover: rgb(255 255 255 / 6%);
-  --suite-scrim: rgb(5 6 10 / 58%);
+  /* surfaces: deep obsidian archival palette */
+  --suite-bg: #0b0d12;
+  --suite-surface: #12151d;
+  --suite-raised: #181c27;
+  --suite-sunken: #090b10;
+  --suite-border: rgb(242 236 224 / 9%);
+  --suite-border-strong: rgb(242 236 224 / 19%);
+  --suite-hover: rgb(242 236 224 / 6%);
+  --suite-scrim: rgb(5 6 10 / 64%);
   /* text */
-  --suite-text: #f0ece1;
-  --suite-muted: #bfb9ab;
-  --suite-subtle: #9e988c;
+  --suite-text: #f3f1ec;
+  --suite-muted: #b6b3ac;
+  --suite-subtle: #96938c;
   /* meaning */
   --suite-danger: #ea7670;
   --suite-positive: #62c78e;
@@ -75,10 +163,10 @@
   --tier-unknown: #b8b2a7;
   --tier-rumors: #d8955a;
   --tier-studied: #63b3c2;
-  --tier-mastered: #ddb659;
+  --tier-mastered: #deb062;
   --tier-never: #ea7670;
   /* accents, picked by name (data-accent) */
-  --acc-brass: #d8aa5f;
+  --acc-brass: #deb062;
   --acc-embers: #e5784f;
   --acc-arcane: #a486ff;
   --acc-forest: #63c393;
@@ -89,16 +177,19 @@
   --suite-accent-bright: color-mix(in oklab, var(--suite-accent) 80%, white);
   --suite-accent-soft: color-mix(in oklab, var(--suite-accent) 16%, transparent);
   --suite-accent-line: color-mix(in oklab, var(--suite-accent) 46%, transparent);
-  /* shape & 3-tier depth */
-  --suite-radius-sm: 6px;
-  --suite-radius: 10px;
-  --suite-radius-lg: 14px;
-  --suite-shadow-card: 0 1px 0 rgb(255 255 255 / 4.5%) inset, 0 2px 6px rgb(0 0 0 / 22%);
-  --suite-shadow-1: 0 1px 0 rgb(255 255 255 / 5%) inset, 0 8px 24px rgb(0 0 0 / 36%);
-  --suite-shadow: 0 1px 0 rgb(255 255 255 / 6%) inset, 0 18px 40px rgb(0 0 0 / 52%);
-  /* type (AIM's): unified Onest for both Latin and Cyrillic, then the system font */
+  /* shape & archival depth */
+  --suite-radius-sm: 8px;
+  --suite-radius: 12px;
+  --suite-radius-lg: 16px;
+  --suite-shadow-card: 0 1px 0 rgb(255 255 255 / 4.5%) inset, 0 2px 6px rgb(0 0 0 / 24%);
+  --suite-shadow-1: 0 1px 0 rgb(255 255 255 / 5%) inset, 0 10px 26px rgb(0 0 0 / 40%);
+  --suite-shadow: 0 1px 0 rgb(255 255 255 / 6%) inset, 0 22px 48px rgb(0 0 0 / 58%);
+  --suite-shadow-cover: 0 26px 48px -14px rgb(0 0 0 / 78%), 0 10px 20px -8px rgb(0 0 0 / 52%);
+  --suite-shadow-cover-hover: 0 36px 68px -14px rgb(0 0 0 / 88%), 0 14px 28px -8px rgb(0 0 0 / 62%);
+  /* modern Cyrillic type stack: Unbounded (display) + Onest (UI/body) + JetBrains Mono (stats) */
   --suite-font-body: "Bestiary Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --suite-font-display: var(--suite-font-body);
+  --suite-font-display: "Bestiary Unbounded", "Bestiary Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --suite-font-mono: "Bestiary JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   /* motion */
   --suite-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --suite-ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -113,17 +204,17 @@
 
 .bestiary-app[data-theme="parchment"] {
   color-scheme: light;
-  --suite-bg: #efe8d8;
-  --suite-surface: #f8f4ea;
-  --suite-raised: #e7decb;
-  --suite-sunken: #ddd1b8;
-  --suite-border: rgb(65 42 14 / 12%);
-  --suite-border-strong: rgb(65 42 14 / 24%);
-  --suite-hover: rgb(65 42 14 / 8%);
-  --suite-scrim: rgb(40 28 12 / 32%);
-  --suite-text: #1c160d;
-  --suite-muted: #43392b;
-  --suite-subtle: #5f5342;
+  --suite-bg: #f4f1ea;
+  --suite-surface: #fcfaf5;
+  --suite-raised: #ffffff;
+  --suite-sunken: #ebe6db;
+  --suite-border: rgb(30 26 20 / 10%);
+  --suite-border-strong: rgb(30 26 20 / 22%);
+  --suite-hover: rgb(30 26 20 / 6%);
+  --suite-scrim: rgb(30 24 14 / 32%);
+  --suite-text: #1a1815;
+  --suite-muted: #4a443b;
+  --suite-subtle: #665f54;
   --suite-danger: #a1231c;
   --suite-positive: #1e5e3a;
   --suite-warning: #6f4e13;
@@ -140,9 +231,11 @@
   --acc-rose: #a01c4c;
   --suite-on-accent: #fffaf0;
   --suite-accent-bright: color-mix(in oklab, var(--suite-accent) 82%, black);
-  --suite-shadow-card: 0 1px 0 rgb(255 255 255 / 72%) inset, 0 1px 3px rgb(65 42 14 / 8%);
-  --suite-shadow-1: 0 1px 0 rgb(255 255 255 / 78%) inset, 0 6px 18px rgb(65 42 14 / 12%);
-  --suite-shadow: 0 16px 36px rgb(65 42 14 / 20%);
+  --suite-shadow-card: 0 1px 0 rgb(255 255 255 / 72%) inset, 0 1px 3px rgb(30 24 14 / 8%);
+  --suite-shadow-1: 0 1px 0 rgb(255 255 255 / 78%) inset, 0 6px 18px rgb(30 24 14 / 12%);
+  --suite-shadow: 0 16px 36px rgb(30 24 14 / 20%);
+  --suite-shadow-cover: 0 22px 40px -12px rgb(32 24 14 / 26%), 0 8px 16px -6px rgb(32 24 14 / 14%);
+  --suite-shadow-cover-hover: 0 32px 58px -12px rgb(32 24 14 / 36%), 0 12px 24px -8px rgb(32 24 14 / 18%);
 }
 
 .bestiary-app[data-accent="embers"] {

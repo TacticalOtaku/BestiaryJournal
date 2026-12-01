@@ -1003,3 +1003,76 @@
     box-shadow: var(--suite-shadow);
   }
 }
+
+/* ── Archival Family Covers Showcase (3:4.2 Museum Plinths) ── */
+
+.bestiary-shell.is-archival .collection-results-scroll {
+  padding: 26px 36px 40px;
+}
+
+.bestiary-shell.is-archival .family-showcase-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--collection-card-min, 218px)), 1fr));
+  gap: 28px 24px;
+}
+
+.bestiary-shell.is-archival .family-showcase-card:not(.is-create-card) {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.bestiary-shell.is-archival .family-showcase-card:not(.is-create-card):hover {
+  transform: translateY(-5px);
+}
+
+.bestiary-shell.is-archival .family-showcase-media {
+  aspect-ratio: 3 / 4.2;
+  border-radius: 12px;
+  border: 1px solid var(--suite-border-strong);
+  box-shadow: var(--suite-shadow-cover);
+  background: var(--suite-sunken);
+  overflow: hidden;
+  transition:
+    box-shadow var(--suite-normal) var(--suite-ease),
+    border-color var(--suite-normal) var(--suite-ease);
+}
+
+.bestiary-shell.is-archival .family-showcase-card:hover .family-showcase-media {
+  box-shadow: var(--suite-shadow-cover-hover);
+  border-color: var(--suite-accent-line);
+}
+
+.bestiary-shell.is-archival .family-showcase-media img {
+  object-fit: cover;
+  object-position: center 18%;
+  transition: transform 420ms var(--suite-ease);
+}
+
+.bestiary-shell.is-archival .family-showcase-card:hover .family-showcase-media img {
+  transform: scale(1.04);
+}
+
+.bestiary-shell.is-archival .family-showcase-body {
+  padding: 12px 2px 0;
+}
+
+.bestiary-shell.is-archival .family-showcase-body h3 {
+  font-family: var(--suite-font-display);
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.bestiary-shell.is-archival .family-showcase-card:hover .family-showcase-body h3 {
+  color: var(--suite-accent);
+}
+
+.bestiary-shell.is-archival .family-showcase-card.is-create-card {
+  aspect-ratio: 3 / 4.2;
+  border-radius: 12px;
+  border: 1px dashed var(--suite-border-strong);
+  background: color-mix(in oklab, var(--suite-surface) 60%, transparent);
+}

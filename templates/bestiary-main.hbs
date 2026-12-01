@@ -1,158 +1,81 @@
-<div class="bestiary-shell library-shell">
-  <aside class="library-sidebar">
-    <nav class="library-primary-nav" aria-label="{{localize 'BESTIARY.LibraryNavigation'}}">
-      <button
-        type="button"
-        class="library-nav-item {{#if isOverview}}is-active{{/if}}"
-        data-action="setLibraryView"
-        data-library-view="overview"
-      >
-        <i class="fa-solid fa-compass" aria-hidden="true"></i>
-        <span class="library-nav-label">{{localize "BESTIARY.Overview"}}</span>
-      </button>
-
-      <button
-        type="button"
-        class="library-nav-item {{#if isAll}}is-active{{/if}}"
-        data-action="setLibraryView"
-        data-library-view="all"
-      >
-        <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
-        <span class="library-nav-label">{{localize "BESTIARY.AllCreatures"}}</span>
-        <span class="library-nav-count">{{totalCreatures}}</span>
-      </button>
-
-      <button
-        type="button"
-        class="library-nav-item {{#if isRecent}}is-active{{/if}}"
-        data-action="setLibraryView"
-        data-library-view="recent"
-      >
-        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
-        <span class="library-nav-label">{{localize "BESTIARY.Recent"}}</span>
-      </button>
-
-      <button
-        type="button"
-        class="library-nav-item {{#if isFavorites}}is-active{{/if}}"
-        data-action="setLibraryView"
-        data-library-view="favorites"
-      >
-        <i class="fa-solid fa-star" aria-hidden="true"></i>
-        <span class="library-nav-label">{{localize "BESTIARY.Favorites"}}</span>
-        <span class="library-nav-count">{{favoriteCount}}</span>
-      </button>
-
-      <button
-        type="button"
-        class="library-nav-item {{#if isNotes}}is-active{{/if}}"
-        data-action="setLibraryView"
-        data-library-view="notes"
-      >
-        <i class="fa-solid fa-comments" aria-hidden="true"></i>
-        <span class="library-nav-label">{{localize "BESTIARY.Notes.Title"}}</span>
-        <span class="library-nav-count">{{notesCount}}</span>
-      </button>
-    </nav>
-
-    <div class="library-sidebar-heading">
-      <span>{{localize "BESTIARY.Collections"}}</span>
-      <span class="library-nav-count">{{collectionCount}}</span>
-    </div>
-
-    <nav class="library-collection-nav" aria-label="{{localize 'BESTIARY.Collections'}}">
-      {{#each sections}}
-        <button
-          type="button"
-          class="library-nav-item {{#if this.isActive}}is-active{{/if}} {{#if this.isHidden}}is-hidden-entry{{/if}}"
-          data-action="openSection"
-          data-section-id="{{this.id}}"
-          data-hidden="{{this.isHidden}}"
-          data-locked="{{this.isLocked}}"
-        >
-          <i class="fa-solid {{#if this.isHidden}}fa-eye-slash{{else}}fa-book-bookmark{{/if}}" aria-hidden="true"></i>
-          <span class="library-nav-label">{{this.name}}</span>
-          {{#if this.isLocked}}
-            <i class="fa-solid fa-lock library-nav-lock" aria-hidden="true"></i>
-          {{/if}}
-          <span class="library-nav-count">{{this.creatureCount}}</span>
-        </button>
-      {{/each}}
-    </nav>
-
-    {{#if isGM}}
-      <footer class="library-sidebar-footer">
-        <button type="button" class="library-create-button btn-primary-soft" data-action="createSection">
-          <i class="fa-solid fa-plus" aria-hidden="true"></i>
-          <span>{{localize "BESTIARY.NewCollection"}}</span>
-        </button>
-        <div class="library-footer-actions">
-          <button
-            type="button"
-            class="library-footer-btn"
-            data-action="openKnowledgeBoard"
-            data-tooltip="{{localize 'BESTIARY.Guide.TooltipBoard'}}"
-          >
-            <i class="fa-solid fa-table-cells" aria-hidden="true"></i>
-            <span>{{localize "BESTIARY.Board.Short"}}</span>
-          </button>
-          <button
-            type="button"
-            class="library-footer-btn library-manage-button"
-            data-action="openManageMenu"
-            aria-haspopup="menu"
-          >
-            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-            <span>{{localize "BESTIARY.Manage"}}</span>
-            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-          </button>
-        </div>
-      </footer>
-    {{/if}}
-  </aside>
-
+<div class="bestiary-shell library-shell is-archival">
   <main class="library-main {{#if isCollection}}is-collection-view{{/if}}">
-    <header class="workspace-header">
-      {{#if isCollection}}
-        <div class="workspace-header-top">
-          <div class="workspace-heading">
-            <div class="workspace-title-row">
-              <button
-                type="button"
-                class="workspace-breadcrumb-back"
-                data-action="setLibraryView"
-                data-library-view="overview"
-                data-tooltip="{{localize 'BESTIARY.AllCollections'}}"
-                aria-label="{{localize 'BESTIARY.AllCollections'}}"
-              >
-                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-              </button>
-              <h1>{{collection.sectionName}}</h1>
-              {{#if collection.sectionHidden}}
-                <span class="badge-chip is-muted" data-tooltip="{{localize 'BESTIARY.HiddenFromPlayers'}}">
-                  <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
-                </span>
-              {{/if}}
-              {{#if collection.sectionLocked}}
-                <span class="badge-chip is-locked" data-tooltip="{{localize 'BESTIARY.Lock.Locked'}}">
-                  <i class="fa-solid fa-lock" aria-hidden="true"></i>
-                </span>
-              {{/if}}
-              <p class="workspace-meta">
-                <span class="collection-result-label">{{collection.summaryCountLabel}}</span>
-                {{#if collection.familyCountLabel}}
-                  <span class="meta-dot" aria-hidden="true">·</span>
-                  <span>{{collection.familyCountLabel}}</span>
-                {{/if}}
-                {{#if collection.progressLabel}}
-                  <span class="meta-dot" aria-hidden="true">·</span>
-                  <span>{{collection.progressLabel}}</span>
-                {{/if}}
-              </p>
-            </div>
-          </div>
+    <header class="workspace-header archival-header">
+      <div class="archival-header-bar">
+        <div class="archival-header-left">
+          <button
+            type="button"
+            class="archival-home-btn"
+            data-action="setLibraryView"
+            data-library-view="overview"
+          >
+            <span class="archival-home-mark" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
+            <span class="archival-home-title">{{localize "BESTIARY.Title"}}</span>
+          </button>
 
-          <div class="workspace-header-actions">
+          <nav class="archival-quick-nav" aria-label="{{localize 'BESTIARY.LibraryNavigation'}}">
+            <button
+              type="button"
+              class="archival-nav-pill {{#if isAll}}is-active{{/if}}"
+              data-action="setLibraryView"
+              data-library-view="all"
+              data-tooltip="{{localize 'BESTIARY.AllCreatures'}}"
+            >
+              <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
+              <span>{{localize "BESTIARY.AllCreatures"}}</span>
+            </button>
+            <button
+              type="button"
+              class="archival-nav-pill {{#if isFavorites}}is-active{{/if}}"
+              data-action="setLibraryView"
+              data-library-view="favorites"
+              data-tooltip="{{localize 'BESTIARY.Favorites'}}"
+            >
+              <i class="fa-solid fa-star" aria-hidden="true"></i>
+              {{#if favoriteCount}}<span class="archival-nav-count">{{favoriteCount}}</span>{{/if}}
+            </button>
+            <button
+              type="button"
+              class="archival-nav-pill {{#if isNotes}}is-active{{/if}}"
+              data-action="setLibraryView"
+              data-library-view="notes"
+              data-tooltip="{{localize 'BESTIARY.Notes.Title'}}"
+            >
+              <i class="fa-solid fa-comments" aria-hidden="true"></i>
+              {{#if notesCount}}<span class="archival-nav-count">{{notesCount}}</span>{{/if}}
+            </button>
+          </nav>
+        </div>
+
+        <nav class="archival-trail" aria-label="{{localize 'BESTIARY.Collections'}}">
+          {{#if isCollection}}
+            <button
+              type="button"
+              class="archival-trail-link"
+              data-action="setLibraryView"
+              data-library-view="overview"
+            >
+              {{localize "BESTIARY.Collections"}}
+            </button>
+            <span class="archival-trail-sep" aria-hidden="true">/</span>
+            <span class="archival-trail-current">{{collection.sectionName}}</span>
+            {{#if collection.sectionHidden}}
+              <span class="badge-chip is-muted" data-tooltip="{{localize 'BESTIARY.HiddenFromPlayers'}}">
+                <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+              </span>
+            {{/if}}
+            {{#if collection.sectionLocked}}
+              <span class="badge-chip is-locked" data-tooltip="{{localize 'BESTIARY.Lock.Locked'}}">
+                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+              </span>
+            {{/if}}
+          {{else}}
+            <span class="archival-trail-current">{{viewTitle}}</span>
+          {{/if}}
+        </nav>
+
+        <div class="archival-header-right">
+          {{#if isCollection}}
             {{#if isGM}}
               <button
                 type="button"
@@ -165,12 +88,12 @@
               </button>
               <button
                 type="button"
-                class="suite-secondary-button"
+                class="icon-btn"
                 data-action="createFamily"
                 data-tooltip="{{localize 'BESTIARY.Guide.TooltipCreateFamily'}}"
+                aria-label="{{localize 'BESTIARY.Families.Create'}}"
               >
                 <i class="fa-solid fa-folder-plus" aria-hidden="true"></i>
-                <span>{{localize "BESTIARY.Families.Create"}}</span>
               </button>
               <button
                 type="button"
@@ -183,26 +106,81 @@
                 <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
               </button>
             {{/if}}
-            <button
-              type="button"
-              class="icon-btn"
-              data-action="toggleLookDrawer"
-              aria-label="{{localize 'BESTIARY.Look.Open'}}"
-              data-tooltip="{{localize 'BESTIARY.Look.Open'}}"
-            >
-              <i class="fa-solid fa-palette" aria-hidden="true"></i>
-            </button>
-            <button
-              type="button"
-              class="icon-btn"
-              data-action="openGuide"
-              aria-label="{{localize 'BESTIARY.Guide.Title'}}"
-              data-tooltip="{{localize 'BESTIARY.Guide.OpenTooltip'}}"
-            >
-              <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
-            </button>
-          </div>
+          {{else}}
+            <search class="bestiary-search-landmark">
+              <label class="toolbar-search archival-search">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input
+                  type="search"
+                  class="library-search-input"
+                  placeholder="{{localize 'BESTIARY.SearchLibrary'}}"
+                  aria-label="{{localize 'BESTIARY.SearchLibrary'}}"
+                />
+                <button
+                  type="button"
+                  class="search-clear-btn library-search-clear"
+                  data-action="clearSearch"
+                  aria-label="{{localize 'BESTIARY.ClearSearch'}}"
+                >
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+              </label>
+            </search>
+
+            {{#if isGM}}
+              <button
+                type="button"
+                class="icon-btn"
+                data-action="createSection"
+                data-tooltip="{{localize 'BESTIARY.NewCollection'}}"
+                aria-label="{{localize 'BESTIARY.NewCollection'}}"
+              >
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="icon-btn"
+                data-action="openKnowledgeBoard"
+                data-tooltip="{{localize 'BESTIARY.Guide.TooltipBoard'}}"
+                aria-label="{{localize 'BESTIARY.Board.Short'}}"
+              >
+                <i class="fa-solid fa-table-cells" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="icon-btn library-manage-button"
+                data-action="openManageMenu"
+                aria-haspopup="menu"
+                data-tooltip="{{localize 'BESTIARY.Manage'}}"
+                aria-label="{{localize 'BESTIARY.Manage'}}"
+              >
+                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+              </button>
+            {{/if}}
+          {{/if}}
+
+          <button
+            type="button"
+            class="icon-btn"
+            data-action="toggleLookDrawer"
+            aria-label="{{localize 'BESTIARY.Look.Open'}}"
+            data-tooltip="{{localize 'BESTIARY.Look.Open'}}"
+          >
+            <i class="fa-solid fa-palette" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            data-action="openGuide"
+            aria-label="{{localize 'BESTIARY.Guide.Title'}}"
+            data-tooltip="{{localize 'BESTIARY.Guide.OpenTooltip'}}"
+          >
+            <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+          </button>
         </div>
+      </div>
+
+      {{#if isCollection}}
 
         <div class="collection-toolbar">
           <search class="bestiary-search-landmark">
@@ -278,91 +256,6 @@
         </div>
 
         <div class="active-filter-chips" aria-live="polite"></div>
-      {{else}}
-        <div class="workspace-header-top">
-          <div class="workspace-heading">
-            <div class="workspace-title-row">
-              <h1>{{viewTitle}}</h1>
-              <p class="workspace-meta">
-                <span>{{bjCount "BESTIARY.Count.Creatures" totalCreatures}}</span>
-                <span class="meta-dot" aria-hidden="true">·</span>
-                <span>{{bjCount "BESTIARY.Count.Collections" collectionCount}}</span>
-                {{#unless isGM}}
-                  <span class="meta-dot" aria-hidden="true">·</span>
-                  <span>{{localize "BESTIARY.Knowledge.Known"}}: {{knownCount}}</span>
-                {{/unless}}
-              </p>
-            </div>
-          </div>
-
-          <div class="workspace-header-actions">
-            <search class="bestiary-search-landmark">
-              <label class="toolbar-search">
-                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input
-                  type="search"
-                  class="library-search-input"
-                  placeholder="{{localize 'BESTIARY.SearchLibrary'}}"
-                  aria-label="{{localize 'BESTIARY.SearchLibrary'}}"
-                />
-                <button
-                  type="button"
-                  class="search-clear-btn library-search-clear"
-                  data-action="clearSearch"
-                  aria-label="{{localize 'BESTIARY.ClearSearch'}}"
-                >
-                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                </button>
-              </label>
-            </search>
-
-            {{#unless (bjOr isOverview isNotes)}}
-              <div class="view-switch" role="group" aria-label="{{localize 'BESTIARY.ViewMode'}}">
-                <button
-                  type="button"
-                  class="icon-btn {{#if isGrid}}is-active{{/if}}"
-                  data-action="toggleCreatureLayout"
-                  data-layout="grid"
-                  aria-pressed="{{isGrid}}"
-                  aria-label="{{localize 'BESTIARY.ViewCard'}}"
-                  data-tooltip="{{localize 'BESTIARY.ViewCard'}}"
-                >
-                  <i class="fa-solid fa-grip" aria-hidden="true"></i>
-                </button>
-                <button
-                  type="button"
-                  class="icon-btn {{#unless isGrid}}is-active{{/unless}}"
-                  data-action="toggleCreatureLayout"
-                  data-layout="list"
-                  aria-pressed="{{#unless isGrid}}true{{else}}false{{/unless}}"
-                  aria-label="{{localize 'BESTIARY.ViewList'}}"
-                  data-tooltip="{{localize 'BESTIARY.ViewList'}}"
-                >
-                  <i class="fa-solid fa-list" aria-hidden="true"></i>
-                </button>
-              </div>
-            {{/unless}}
-
-            <button
-              type="button"
-              class="icon-btn"
-              data-action="toggleLookDrawer"
-              aria-label="{{localize 'BESTIARY.Look.Open'}}"
-              data-tooltip="{{localize 'BESTIARY.Look.Open'}}"
-            >
-              <i class="fa-solid fa-palette" aria-hidden="true"></i>
-            </button>
-            <button
-              type="button"
-              class="icon-btn"
-              data-action="openGuide"
-              aria-label="{{localize 'BESTIARY.Guide.Title'}}"
-              data-tooltip="{{localize 'BESTIARY.Guide.OpenTooltip'}}"
-            >
-              <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
-            </button>
-          </div>
-        </div>
       {{/if}}
     </header>
 
@@ -1336,94 +1229,6 @@
               {{/if}}
             </div>
           </section>
-
-          {{#if recentCreatures.length}}
-            <section class="library-section">
-              <div class="library-section-header">
-                <div>
-                  <h2>{{localize "BESTIARY.RecentlyAdded"}}</h2>
-                  <p>{{localize "BESTIARY.RecentlyAddedHint"}}</p>
-                </div>
-                <button type="button" class="btn-link" data-action="setLibraryView" data-library-view="recent">
-                  {{localize "BESTIARY.ShowAll"}}
-                </button>
-              </div>
-
-              <div class="creature-card-grid recent-shelf bestiary-scrollable">
-                {{#each recentCreatures}}
-                  <article
-                    class="creature-card {{#if this.isHidden}}is-hidden-entry{{/if}} {{#if this.isLocked}}is-locked-entry{{/if}} {{#if this.isMissing}}is-missing-entry{{/if}}"
-                    data-art-interaction
-                    data-uuid="{{this.uuid}}"
-                    data-search-text="{{this.searchText}}"
-                    draggable="true"
-                  >
-                    <button
-                      type="button"
-                      class="creature-card-hit"
-                      data-action="openCreature"
-                      aria-label="{{this.name}}"
-                    >
-                      <div class="creature-card-media bestiary-art {{this.image.frameClass}}">
-                        <img src="{{this.image.src}}" alt="{{this.name}}" style="{{this.image.imageStyle}}" loading="lazy" />
-                        {{#if this.isNew}}
-                          <span class="bestiary-new-dot" data-tooltip="{{localize 'BESTIARY.Notice.New'}}"></span>
-                        {{/if}}
-                        {{#if this.knowsCr}}
-                          <span class="creature-card-cr">{{localize "BESTIARY.CRShort"}} {{this.crFormatted}}</span>
-                        {{/if}}
-                      </div>
-                      <div class="creature-card-body">
-                        <div class="creature-card-title-block">
-                          {{#if this.isMissing}}
-                            <span class="creature-missing-tag">{{localize "BESTIARY.MissingActor"}}</span>
-                          {{/if}}
-                          <h3 class="{{#unless this.knowsName}}is-unknown-name{{/unless}}">
-                            {{#each (bjNameParts this.name)}}{{this}}{{#unless @last}}<wbr />{{/unless}}{{/each}}
-                          </h3>
-                          <p class="creature-card-subtitle">
-                            {{this.typeLabel}}{{#if this.collectionLabel}} · {{this.collectionLabel}}{{/if}}
-                          </p>
-                        </div>
-                        {{#if this.tierBadge}}
-                          <span
-                            class="tier-indicator is-{{this.tierBadge.key}}"
-                            {{#if this.tierBadge.color}}data-tier-color="{{this.tierBadge.color}}"{{/if}}
-                            {{#if this.tierBadge.tooltip}}data-tooltip="{{this.tierBadge.tooltip}}"{{/if}}
-                          >
-                            <span>{{this.tierBadge.label}}</span>
-                          </span>
-                        {{/if}}
-                      </div>
-                    </button>
-                    <div class="creature-card-quick">
-                      <button
-                        type="button"
-                        class="card-quick-btn {{#if this.isFavorite}}is-active{{/if}}"
-                        data-action="toggleFavorite"
-                        data-tooltip="{{localize 'BESTIARY.ToggleFavorite'}}"
-                        aria-label="{{localize 'BESTIARY.ToggleFavorite'}}"
-                        aria-pressed="{{this.isFavorite}}"
-                      >
-                        <i class="{{#if this.isFavorite}}fa-solid{{else}}fa-regular{{/if}} fa-star" aria-hidden="true"></i>
-                      </button>
-                      {{#if @root.isGM}}
-                        <button
-                          type="button"
-                          class="card-quick-btn card-quick-sheet"
-                          data-action="openSheet"
-                          data-tooltip="{{localize 'BESTIARY.OpenSheet'}}"
-                          aria-label="{{localize 'BESTIARY.OpenSheet'}}"
-                        >
-                          <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                        </button>
-                      {{/if}}
-                    </div>
-                  </article>
-                {{/each}}
-              </div>
-            </section>
-          {{/if}}
 
           {{#if noSections}}
             <div class="library-empty-state">

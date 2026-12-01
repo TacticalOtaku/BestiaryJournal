@@ -56,7 +56,8 @@ export async function prepareCollectionContext({ sectionId, state, inputs: share
   const showcaseFamilies = groups.filter((group) => !group.isSystemGroup || group.creatures.length > 0);
   const { typeOptions, sizeOptions } = buildFilterOptions(creatures);
   const { progress } = summarizeRows(creatures);
-  const viewMode = state.viewMode === "families" && !families.length && !isGM ? "grid" : state.viewMode;
+  const resolvedMode = state.viewMode ?? (families.length > 0 ? "families" : getLibraryViewMode());
+  const viewMode = resolvedMode === "families" && !families.length && !isGM ? "grid" : resolvedMode;
   state.viewMode = viewMode;
 
   return {
@@ -129,9 +130,7 @@ export class CollectionWorkspaceController {
     this.state.familyFilters.clear();
     this.state.crMin = "";
     this.state.crMax = "";
-    if (this.state.viewMode === "families") {
-      this.state.viewMode = getLibraryViewMode();
-    }
+    this.state.viewMode = null;
   }
 
   clearDragState() {

@@ -1294,3 +1294,72 @@
     max-width: none;
   }
 }
+
+/* ── Portrait-First Archival Dossier (Unbounded + 340px Hero Portrait) ── */
+
+.creature-detail-wrapper {
+  background:
+    radial-gradient(60% 45% at 24% 8%, color-mix(in oklab, var(--suite-accent) 13%, transparent), transparent 70%),
+    var(--suite-bg);
+}
+
+.creature-detail-view {
+  padding: 22px 32px 36px;
+  gap: 22px;
+}
+
+.creature-profile-card {
+  grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  padding: 8px 0 24px;
+}
+
+.creature-portrait {
+  aspect-ratio: 3 / 4.2;
+  border-radius: 14px;
+  border: 1px solid color-mix(in oklab, var(--suite-accent) 38%, var(--suite-border-strong));
+  box-shadow: var(--suite-shadow-cover-hover);
+  background: var(--suite-sunken);
+}
+
+.creature-portrait img {
+  transition: transform 420ms var(--suite-ease);
+}
+
+.creature-portrait:hover img {
+  transform: scale(1.03);
+}
+
+.creature-profile-heading h1 {
+  font-family: var(--suite-font-display);
+  font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.vital-cell dd strong,
+.ability-mod,
+.ability-meta {
+  font-family: var(--suite-font-mono);
+}
+
+.creature-content-card > header h2,
+.accordion-section-title {
+  font-family: var(--suite-font-display);
+  letter-spacing: -0.02em;
+}
+
+@container bestiary-window (max-width: 860px) {
+  .creature-profile-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .creature-portrait {
+    aspect-ratio: 3 / 3.4;
+    max-width: 300px;
+    max-height: none;
+  }
+}
