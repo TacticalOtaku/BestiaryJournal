@@ -7,6 +7,7 @@
     align = "right",
     disabled = false,
     fullWidth = false,
+    openUp = false,
   } = $props();
 
   let open = $state(false);
@@ -92,7 +93,7 @@
 
   {#if open}
     <div
-      class={["bj-sort-menu", align === "left" ? "align-left" : "align-right"]}
+      class={["bj-sort-menu", align === "left" ? "align-left" : "align-right", { "is-open-up": openUp }]}
       role="listbox"
       aria-label={ariaLabel}
       tabindex="-1"
@@ -232,6 +233,11 @@
 
   .bj-sort-menu.align-left {
     left: 0;
+  }
+
+  .bj-sort-menu.is-open-up {
+    top: auto;
+    bottom: calc(100% + 5px);
   }
 
   .bj-sort-select.is-full-width .bj-sort-menu {

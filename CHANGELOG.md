@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.1
+
+### Changed
+
+- **Share Creature Dialog**: Rebuilt the player knowledge sharing dialog on Svelte 5 (`BestiaryShareDialog` / `ShareDialogView.svelte`) in the v0.8.0 Obsidian and Warm Parchment design, featuring bounded `34×34` player avatars, current tier badges, `Select all` / `Clear all` controls, neutral scrollbars, and an upward-opening `SortSelect` tier picker.
+
+### Fixed
+
+- **Unstyled Share Dialog & Oversized Avatar**: Fixed the legacy `DialogV2` share prompt rendering unstyled with full-size SVG user avatars after the v0.8.0 stylesheet cleanup.
+
+### Validation
+
+- 210 automated unit tests pass, together with Vite production build, ESLint (`0` errors/warnings), project/manifest/locale validation, and release archive packaging.
+
 ## 0.8.0
 
 Модуль развивается уже долгое время, и я чувствовал, что он оброс слишком большим количеством меню, подменю, слоев, дублирующего функционала и кнопок, которые усложняют его использование. В релизе 7.0 я попытался решить эту проблему, но тогда подход был не настолько глубоким, и я лишь уменьшил визуальный шум, как мне кажется. Поэтому это заняло некоторое время, и я собрал новый релиз, довольно крупный. Здесь есть немного нового минорного функционала, но в основном он был направлен на обновление UI, UX и в целом пользовательского опыта с точки зрения удобства работы с модулем: нет повторяющихся меню, нет каких-то меню, которые не должны быть доступны игрокам, например. Поэтому я надеюсь, что это станет удобнее. Ну и плюс я провел некоторую работу по оптимизации. Составляйте Issue по специальным шаблонам если есть запрос на новый функционал или баги текущего.

@@ -328,7 +328,7 @@
   max-height: calc(100dvh - 16px);
 }
 
-.bestiary-app:is(.bestiary-main, .bestiary-creature-view, .bestiary-bulk-import, .bestiary-knowledge-board, .bestiary-bulk-research, .bestiary-entry-editor, .bestiary-tier-settings):not(.minimized, .minimizing) {
+.bestiary-app:is(.bestiary-main, .bestiary-creature-view, .bestiary-bulk-import, .bestiary-knowledge-board, .bestiary-bulk-research, .bestiary-entry-editor, .bestiary-tier-settings, .bestiary-share-dialog):not(.minimized, .minimizing) {
   min-width: min(480px, calc(100vw - 24px));
   min-height: min(360px, calc(100dvh - 24px));
 }

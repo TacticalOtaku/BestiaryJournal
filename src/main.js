@@ -6,6 +6,7 @@ import BulkImportView from "./ui/editors/BulkImportView.svelte";
 import BulkResearchView from "./ui/editors/BulkResearchView.svelte";
 import EntryEditorView from "./ui/editors/EntryEditorView.svelte";
 import KnowledgeBoardView from "./ui/editors/KnowledgeBoardView.svelte";
+import ShareDialogView from "./ui/editors/ShareDialogView.svelte";
 import TierSettingsView from "./ui/editors/TierSettingsView.svelte";
 import BestiaryMainShell from "./ui/library/BestiaryMainShell.svelte";
 
@@ -35,4 +36,8 @@ registerSvelteView("bestiary-entry-editor", (target, props) =>
 
 registerSvelteView("bestiary-tier-settings", (target, props) =>
   mountSvelteComponent(TierSettingsView, target, props),
+);
+
+registerSvelteView("bestiary-share-dialog", (target, props) =>
+  mountSvelteComponent(ShareDialogView, target, props),
 );

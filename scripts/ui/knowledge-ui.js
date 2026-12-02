@@ -9,6 +9,7 @@ import {
 import { formatTimestamp, getPlayerUsers, localize } from "../foundry/foundry-runtime.js";
 import { describeTier } from "../foundry/research.js";
 import { sharingBlockKey } from "../foundry/sharing-window.js";
+import { promptShareDialog } from "./share-dialog.js";
 
 const SOURCE_LABELS = {
   gm: "BESTIARY.Knowledge.SourceGm",
@@ -120,63 +121,36 @@ export async function openShareDialog({ uuid, creatureName, knowledge }) {
 
   const tierOptions = researchTiers
     .filter((choice) => choice.value > MIN_RESEARCH_TIER && choice.value <= senderTier)
-    .map(
-      (choice) =>
-        `<option value="${choice.value}"${choice.value === senderTier ? " selected" : ""}>${foundry.utils.escapeHTML(translateTierText(choice.label))}</option>`,
-    )
-    .join("");
+    .map((choice) => ({
+      value: choice.value,
+      label: translateTierText(choice.label),
+      icon: choice.icon,
+      color: choice.color,
+    }));
 
-  const rows = recipients
-    .map(
-      (user) => `
-    <label class="bestiary-share-row">
-      <input type="checkbox" name="recipient" value="${foundry.utils.escapeHTML(user.id)}" />
-      <img src="${foundry.utils.escapeHTML(user.avatar)}" alt="" />
-      <span class="bestiary-share-name" style="--user-color:${foundry.utils.escapeHTML(user.color)}">${foundry.utils.escapeHTML(user.name)}</span>
-      <em>${foundry.utils.escapeHTML(describeTier(getUserTier(knowledge, user.id, uuid, maxTier), researchTiers).label)}</em>
-    </label>`,
-    )
-    .join("");
-
-  const content = `
-    <section class="bestiary-share-dialog">
-      <p class="bestiary-share-lead">${foundry.utils.escapeHTML(game.i18n.format("BESTIARY.Share.Lead", { name: creatureName }))}</p>
-      <div class="bestiary-share-list">${rows}</div>
-      <label class="bestiary-share-tier">
-        <span>${foundry.utils.escapeHTML(localize("BESTIARY.Share.TierLabel"))}</span>
-        <select name="tier">${tierOptions}</select>
-      </label>
-      <p class="bestiary-share-note">${foundry.utils.escapeHTML(localize("BESTIARY.Share.CapNote"))}</p>
-    </section>`;
-
-  const result = await foundry.applications.api.DialogV2.wait({
-    window: { title: localize("BESTIARY.Share.Title"), icon: "fa-solid fa-share-nodes", resizable: true },
-    classes: ["bestiary-journal", "bestiary-app", "bestiary-dialog"],
-    position: { width: 460 },
-    modal: true,
-    content,
-    buttons: [
-      {
-        action: "share",
-        icon: "fa-solid fa-share-nodes",
-        label: localize("BESTIARY.Share.Confirm"),
-        default: true,
-        callback: (event, button, dialog) => {
-          const root = dialog.element ?? button.form;
-          return {
-            userIds: [...root.querySelectorAll("input[name='recipient']:checked")].map(
-              (input) => input.value,
-            ),
-            tier: Number(root.querySelector("select[name='tier']")?.value ?? senderTier),
-          };
-        },
-      },
-      { action: "cancel", icon: "fa-solid fa-xmark", label: localize("BESTIARY.Cancel") },
-    ],
-    rejectClose: false,
+  const recipientRows = recipients.map((user) => {
+    const tier = getUserTier(knowledge, user.id, uuid, maxTier);
+    const definition = describeTier(tier, researchTiers);
+    return {
+      id: user.id,
+      name: user.name,
+      avatar: user.avatar,
+      color: user.color,
+      tier,
+      tierLabel: definition.label,
+      tierIcon: definition.icon,
+      tierColor: definition.color,
+    };
   });
 
-  if (!result || result === "cancel" || !result.userIds?.length) return false;
+  const result = await promptShareDialog({
+    creatureName,
+    senderTier,
+    recipients: recipientRows,
+    tierOptions,
+  });
+
+  if (!result || !result.userIds?.length) return false;
 
   const outcome = await runCommand(
     {
