@@ -23,9 +23,9 @@ export function resolveCreatureImage(entry, creature) {
  */
 export function buildImageView(entry, creature, { silhouette = false } = {}) {
   const src = silhouette ? SILHOUETTE_PLACEHOLDER : resolveCreatureImage(entry, creature);
-  const focusX = clampPercent(entry?.image?.focusX, 50);
-  const focusY = clampPercent(entry?.image?.focusY, 50);
-  const fit = entry?.image?.fit === "cover" ? "cover" : "contain";
+  const focusX = silhouette ? 50 : clampPercent(entry?.image?.focusX, 50);
+  const focusY = silhouette ? 50 : clampPercent(entry?.image?.focusY, 50);
+  const fit = silhouette ? "contain" : entry?.image?.fit === "cover" ? "cover" : "contain";
   const position = `${focusX}% ${focusY}%`;
 
   return {

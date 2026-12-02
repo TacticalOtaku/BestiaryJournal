@@ -3,29 +3,24 @@ import { getBestiaryData, getBestiaryKnowledge, getBestiarySocial } from "../fou
 import { buildNotesFeed, selectPartyNotes } from "./comments.js";
 import { runCommand } from "../foundry/command-feedback.js";
 import {
-  getDismissedTipBanner,
   getLibraryViewMode,
-  getShowOnboardingHints,
-  setDismissedTipBanner,
   setLibraryViewMode,
   toggleFavoriteCreature,
 } from "../foundry/client-preferences.js";
 import { buildCreatureRows, rowInputs, summarizeRows } from "./creature-rows.js";
-import { buildQuickTips } from "../core/guide-model.js";
-import { ACCENTS, COVER_SIZES, DENSITIES, MOTION_LEVELS, THEMES } from "../core/theme.js";
 import { MIN_RESEARCH_TIER } from "../core/research-model.js";
 import { confirmDialog, localize, resolveUuid } from "../foundry/foundry-runtime.js";
 import { BestiaryTileEditor } from "./tile-editor.js";
 import { BestiaryTierSettings } from "./tier-settings.js";
 import { BestiaryKnowledgeBoard } from "./knowledge-board.js";
-import { BestiaryGuideApp, maybeShowFirstTimeGuide } from "./guide-app.js";
 import { exportBestiary, importBestiaryFromFile } from "../foundry/transfer.js";
 import { CollectionWorkspaceController, prepareCollectionContext } from "./collection-workspace.js";
-import { playApplicationEntrance, showContextMenu } from "./ui-effects.js";
+import { showContextMenu } from "./ui-effects.js";
 import { bindArtwork } from "./artwork.js";
+import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./svelte-bridge.js";
+import { stampTheme } from "../foundry/theme-root.js";
 
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-const MODULE_ID = "bestiary-journal";
+const { ApplicationV2 } = foundry.applications.api;
 
 const LIBRARY_VIEWS = ["overview", "all", "recent", "favorites", "notes"];
 const RECENT_LIMIT = 24;
@@ -36,7 +31,7 @@ function buttonMenuEvent(target) {
   return { target, currentTarget: target, clientX: bounds.left, clientY: bounds.bottom + 4 };
 }
 
-export class BestiaryApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export class BestiaryApp extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "bestiary-main",
     classes: ["bestiary-journal", "bestiary-app", "bestiary-main"],
@@ -90,25 +85,6 @@ export class BestiaryApp extends HandlebarsApplicationMixin(ApplicationV2) {
       },
       openKnowledgeBoard: function () {
         BestiaryKnowledgeBoard.open(this._activeView === "collection" ? this._activeSectionId : "");
-      },
-      toggleLookDrawer: function () {
-        this._onToggleLookDrawer();
-      },
-      setLook: function (event, target) {
-        this._onSetLook(target);
-      },
-      openGuide: function (event, target) {
-        BestiaryGuideApp.open({ tab: target?.dataset?.tab || "quickstart" });
-      },
-      nextTip: function () {
-        this._onStepTip(1);
-      },
-      prevTip: function () {
-        this._onStepTip(-1);
-      },
-      dismissTipBanner: async function () {
-        await setDismissedTipBanner(true);
-        await this.render();
       },
       toggleView: function (event, target) {
         this._collection.toggleView(target.dataset.viewMode);
@@ -186,26 +162,16 @@ export class BestiaryApp extends HandlebarsApplicationMixin(ApplicationV2) {
     },
   };
 
-  static PARTS = {
-    main: {
-      template: "modules/bestiary-journal/templates/bestiary-main.hbs",
-      scrollable: [
-        ".library-scroll",
-        ".library-collection-nav",
-        ".collection-results-scroll",
-        ".filter-panel-scroll",
-      ],
-    },
-  };
-
   constructor(options = {}) {
     super(options);
     this._activeView = "overview";
     this._activeSectionId = null;
     this._creatureLayout = getLibraryViewMode();
     this._searchQuery = "";
-    this._tipIndex = 0;
     this._collection = new CollectionWorkspaceController(this, null);
+    this._svelteMount = null;
+    this._svelteHost = null;
+    this._lastContext = null;
   }
 
   async openCollection(sectionId) {
@@ -217,6 +183,12 @@ export class BestiaryApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.minimized) await this.maximize?.();
     this.bringToFront?.();
     return this;
+  }
+
+  async returnToHome() {
+    this._activeView = "overview";
+    this._activeSectionId = null;
+    await this.render();
   }
 
   async _prepareContext() {
@@ -279,8 +251,6 @@ export class BestiaryApp extends HandlebarsApplicationMixin(ApplicationV2) {
       isNotes: this._activeView === "notes",
       isCollection,
       collection,
-      look: this._buildLook(),
-      lookOpen: !!this._lookOpen,
       viewTitle: isCollection
         ? collection?.sectionName || localize("BESTIARY.Title")
         : localize(
@@ -295,30 +265,8 @@ export class BestiaryApp extends HandlebarsApplicationMixin(ApplicationV2) {
       isGrid: this._creatureLayout === "grid",
       isGM,
       noSections: sections.length === 0,
-      tipBanner: this._buildTipBanner(isGM),
       emptyState: isCollection || displayed.length ? null : this._emptyState(isGM, sections.length),
     };
-  }
-
-  _buildTipBanner(isGM) {
-    if (this._activeView !== "overview") return null;
-    if (!getShowOnboardingHints() || getDismissedTipBanner()) return null;
-    const tips = buildQuickTips({ isGM });
-    if (!tips.length) return null;
-    const idx = ((this._tipIndex % tips.length) + tips.length) % tips.length;
-    const tip = tips[idx];
-    return {
-      icon: tip.icon,
-      title: localize(tip.titleKey),
-      body: localize(tip.bodyKey),
-      tab: tip.tab,
-      indexLabel: `${idx + 1}/${tips.length}`,
-    };
-  }
-
-  _onStepTip(delta) {
-    this._tipIndex += delta;
-    this.render();
   }
 
   /** What an empty list says, and the one step that fills it. */
@@ -369,12 +317,22 @@ export class BestiaryApp extends HandlebarsApplicationMixin(ApplicationV2) {
         isLocked: !!section.locked,
         isActive: this._activeView === "collection" && section.id === this._activeSectionId,
         searchText: section.name.toLocaleLowerCase(),
+        creatureSearchText: rows.map((row) => row.searchText).join(" "),
         updatedLabel: updatedAt ? new Date(updatedAt).toLocaleDateString(game.i18n.lang) : "",
       };
     });
   }
 
   // ── Rendering ──
+
+  _renderHTML(context) {
+    this._lastContext = context;
+    return renderSvelteHTML("bestiary-library", context);
+  }
+
+  _replaceHTML(result, content) {
+    return replaceSvelteHTML(this, result, content);
+  }
 
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
@@ -387,19 +345,22 @@ export class BestiaryApp extends HandlebarsApplicationMixin(ApplicationV2) {
   _onRender(context, options) {
     super._onRender(context, options);
     this._disposeArtwork?.();
-    this._activateSectionContextMenus();
-    if (context.isCollection) {
-      this._collection.activate({ missing: context.collection?.missing });
+    if (this._svelteMount) {
+      stampTheme(this.element);
     } else {
-      this._activateSearch();
-      this._activateCreatureCards();
+      this._activateSectionContextMenus();
+      if (context.isCollection) {
+        this._collection.activate({ missing: context.collection?.missing });
+      } else {
+        this._activateSearch();
+        this._activateCreatureCards();
+      }
     }
-    playApplicationEntrance(this, ".bestiary-shell");
     this._disposeArtwork = bindArtwork(this.element);
-    maybeShowFirstTimeGuide(this);
   }
 
   _onClose(options) {
+    destroySvelteView(this);
     this._disposeArtwork?.();
     super._onClose(options);
   }
@@ -477,6 +438,25 @@ export class BestiaryApp extends HandlebarsApplicationMixin(ApplicationV2) {
     input.focus();
   }
 
+  openSectionContextMenu(event, sectionId, flags = {}) {
+    if (!game.user.isGM || !sectionId) return;
+    this._showSectionMenu(event, sectionId, {
+      isHidden: !!flags.isHidden,
+      isLocked: !!flags.isLocked,
+    });
+  }
+
+  async reorderSections(order) {
+    if (!game.user.isGM || !Array.isArray(order) || order.length < 2) return;
+    await runCommand({ type: BESTIARY_COMMANDS.REORDER_SECTIONS, order });
+  }
+
+  startCreatureDrag(event, uuid) {
+    if (!event?.dataTransfer || !uuid) return;
+    event.dataTransfer.setData("text/plain", JSON.stringify({ type: "Actor", uuid }));
+    event.dataTransfer.setData(CARD_DRAG_TYPE, uuid);
+  }
+
   _activateCreatureCards() {
     for (const card of this.element.querySelectorAll("[data-uuid][draggable='true']")) {
       card.addEventListener("dragstart", (event) => {
@@ -535,44 +515,6 @@ export class BestiaryApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   // ── Actions ──
-
-  /** The look drawer's choices, AIM's settings drawer: theme, accent, density, motion; «Как в AIM» only with AIM on. */
-  _buildLook() {
-    const choices = (key, values, prefix) =>
-      values.map((value) => ({
-        key,
-        value,
-        label: localize(`BESTIARY.Settings.${prefix}_${value}`),
-        active: game.settings.get(MODULE_ID, key) === value,
-      }));
-    const aimActive = !!game.modules.get("actor-inventory-manager")?.active;
-    return {
-      themes: choices(
-        "uiTheme",
-        THEMES.filter((theme) => theme !== "aim" || aimActive),
-        "Theme",
-      ),
-      accents: choices("uiAccent", ACCENTS, "Accent"),
-      densities: choices("uiDensity", DENSITIES, "Density"),
-      coverSizes: choices("uiCoverSize", COVER_SIZES, "CoverSize"),
-      motions: choices("uiMotion", MOTION_LEVELS, "Motion"),
-    };
-  }
-
-  _onToggleLookDrawer() {
-    this._lookOpen = !this._lookOpen;
-    this.element.querySelector(".look-drawer")?.classList.toggle("is-open", this._lookOpen);
-  }
-
-  /** Applies at once: the setting's onChange restamps every open window; only the drawer's marks move here. */
-  async _onSetLook(target) {
-    const { key, value } = target.dataset;
-    await game.settings.set(MODULE_ID, key, value);
-    for (const option of this.element.querySelectorAll(`[data-action="setLook"][data-key="${key}"]`)) {
-      option.classList.toggle("is-active", option.dataset.value === value);
-      option.setAttribute("aria-pressed", String(option.dataset.value === value));
-    }
-  }
 
   _onSetLibraryView(event, target) {
     const view = target.dataset.libraryView;

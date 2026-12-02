@@ -1,40 +1,11 @@
 import { stampTheme } from "../foundry/theme-root.js";
 
-const entrancePlayed = new WeakSet();
 const disclosureAnimations = new WeakMap();
 const motionQuery = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
 
 /** The motion level stamped on the element's window (theme-root.js), or the OS preference before stamping. */
 function motionLevel(element) {
   return element?.closest?.("[data-motion]")?.dataset.motion ?? (motionQuery?.matches ? "off" : "full");
-}
-
-/** AIM's cursor light: a card marked .bestiary-spot glows softly under the pointer (the CSS hides it with motion off). */
-let spotFrame = 0;
-document.addEventListener(
-  "pointermove",
-  (event) => {
-    const card = event.target.closest?.(".bestiary-spot");
-    if (!card || spotFrame) return;
-    spotFrame = requestAnimationFrame(() => {
-      spotFrame = 0;
-      const box = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${event.clientX - box.left}px`);
-      card.style.setProperty("--my", `${event.clientY - box.top}px`);
-    });
-  },
-  { passive: true },
-);
-
-/** Entrances are ornament: only at the full level. */
-export function playApplicationEntrance(application, selector) {
-  // The render hook stamps the window only after _onRender, where the entrance is decided.
-  stampTheme(application.element);
-  if (entrancePlayed.has(application) || motionLevel(application.element) !== "full") return;
-  const root = application.element?.querySelector(selector);
-  if (!root) return;
-  entrancePlayed.add(application);
-  root.classList.add("suite-entering");
 }
 
 export function animateDisclosure(element, expanded) {

@@ -14,7 +14,6 @@ import { getBestiaryData, getBestiaryKnowledge } from "../foundry/bestiary-store
 import { localizedTierChoices } from "../foundry/creature-display.js";
 import {
   getLibraryViewMode,
-  getShowOnboardingHints,
   setLibraryViewMode,
   toggleCollapsedFamily,
 } from "../foundry/client-preferences.js";
@@ -88,7 +87,6 @@ export async function prepareCollectionContext({ sectionId, state, inputs: share
     isFamiliesView: viewMode === "families",
     filtersOpen: state.filtersOpen,
     hasFamilies: families.length > 0,
-    showHints: getShowOnboardingHints(),
   };
 }
 
@@ -250,6 +248,57 @@ export class CollectionWorkspaceController {
         if (uuid) this.moveToFamily(uuid, targetFamilyId);
       });
     }
+  }
+
+  startCreatureDrag(event, uuid) {
+    if (!event?.dataTransfer || !uuid) return;
+    event.dataTransfer.setData(
+      "text/plain",
+      JSON.stringify({
+        type: "Actor",
+        uuid,
+        bestiarySource: this.sectionId,
+      }),
+    );
+    event.dataTransfer.setData(CARD_DRAG_TYPE, uuid);
+  }
+
+  openCreatureMenu(event, creature) {
+    if (!game.user.isGM || !creature?.uuid) return;
+    this.showCreatureMenu(event, {
+      dataset: {
+        uuid: creature.uuid,
+        hidden: String(!!creature.isHidden),
+        locked: String(!!creature.isLocked),
+      },
+    });
+  }
+
+  openFamilyMenuById(event, familyId) {
+    if (!game.user.isGM || !familyId) return;
+    this.showFamilyMenu(event, familyId);
+  }
+
+  handleDropEvent(event, familyId = null, acceptMove = true) {
+    if (!game.user.isGM) return;
+    const resolvedFamilyId = familyId === UNGROUPED_ID ? null : familyId;
+    return this._onDrop(event, resolvedFamilyId, acceptMove);
+  }
+
+  async toggleFamilyById(familyId) {
+    if (!familyId) return false;
+    const collapsed = (await toggleCollapsedFamily(`${this.sectionId}:${familyId}`)).has(
+      `${this.sectionId}:${familyId}`,
+    );
+    for (const element of this.element?.querySelectorAll(`[data-family-group="${CSS.escape(familyId)}"]`) ??
+      []) {
+      element.classList.toggle("is-collapsed", collapsed);
+      element.querySelector(".family-toggle")?.setAttribute("aria-expanded", String(!collapsed));
+      const icon = element.querySelector(".family-chevron");
+      icon?.classList.toggle("fa-chevron-down", !collapsed);
+      icon?.classList.toggle("fa-chevron-right", collapsed);
+    }
+    return collapsed;
   }
 
   _activateCards() {
@@ -603,7 +652,7 @@ export class CollectionWorkspaceController {
     new BestiaryEntryEditor({ sectionId: this.sectionId, uuid }).render({ force: true });
   }
 
-  showCollectionMenu(event) {
+  showCollectionMenu(event, { includeBoard = true } = {}) {
     const section = getBestiaryData().sections.find((item) => item.id === this.sectionId);
     if (!section) return;
     const isHidden = !!section.hidden;
@@ -612,6 +661,7 @@ export class CollectionWorkspaceController {
       {
         label: localize("BESTIARY.Board.Title"),
         icon: "fa-table-cells",
+        visible: includeBoard,
         onClick: () => BestiaryKnowledgeBoard.open(this.sectionId),
       },
       {
@@ -668,7 +718,7 @@ export class CollectionWorkspaceController {
     ]);
   }
 
-  showFamilyMenu(event, familyId) {
+  showFamilyMenu(event, familyId, { includeImport = true } = {}) {
     const section = getBestiaryData().sections.find((item) => item.id === this.sectionId);
     const family = section?.families.find((item) => item.id === familyId);
     if (!family) return;
@@ -676,6 +726,7 @@ export class CollectionWorkspaceController {
       {
         label: localize("BESTIARY.Import.Title"),
         icon: "fa-layer-group",
+        visible: includeImport,
         onClick: () => this.openBulkImport(familyId),
       },
       {
@@ -711,11 +762,6 @@ export class CollectionWorkspaceController {
 
     const items = [
       {
-        label: localize("BESTIARY.ViewCreature"),
-        icon: "fa-eye",
-        onClick: () => this.openCreatureByUuid(uuid),
-      },
-      {
         label: localize("BESTIARY.OpenSheet"),
         icon: "fa-arrow-up-right-from-square",
         onClick: () => this.openSheetByUuid(uuid),
@@ -742,20 +788,25 @@ export class CollectionWorkspaceController {
       },
     ];
 
-    if (families.length) {
-      items.push({ separator: true });
-      for (const family of families) {
-        items.push({
-          label: game.i18n.format("BESTIARY.Families.MoveTo", { name: family.name }),
-          icon: "fa-folder-tree",
-          onClick: () => this.moveToFamily(uuid, family.id),
-        });
-      }
-      items.push({
+    const currentFamilyId = section?.creatures?.find((entry) => entry.uuid === uuid)?.familyId ?? null;
+    const moveItems = [];
+    for (const family of families) {
+      if (family.id === currentFamilyId) continue;
+      moveItems.push({
+        label: game.i18n.format("BESTIARY.Families.MoveTo", { name: family.name }),
+        icon: "fa-folder-tree",
+        onClick: () => this.moveToFamily(uuid, family.id),
+      });
+    }
+    if (currentFamilyId) {
+      moveItems.push({
         label: localize("BESTIARY.Families.MoveToNone"),
         icon: "fa-folder-minus",
         onClick: () => this.moveToFamily(uuid, null),
       });
+    }
+    if (moveItems.length) {
+      items.push({ separator: true }, ...moveItems);
     }
 
     items.push({ separator: true });

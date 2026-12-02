@@ -166,17 +166,17 @@
   --tier-mastered: #deb062;
   --tier-never: #ea7670;
   /* accents, picked by name (data-accent) */
-  --acc-brass: #deb062;
+  --acc-brass: #c8c2b6;
   --acc-embers: #e5784f;
   --acc-arcane: #a486ff;
   --acc-forest: #63c393;
   --acc-frost: #72baea;
   --acc-rose: #e37fa4;
   --suite-accent: var(--acc-brass);
-  --suite-on-accent: #191105;
-  --suite-accent-bright: color-mix(in oklab, var(--suite-accent) 80%, white);
-  --suite-accent-soft: color-mix(in oklab, var(--suite-accent) 16%, transparent);
-  --suite-accent-line: color-mix(in oklab, var(--suite-accent) 46%, transparent);
+  --suite-on-accent: #141311;
+  --suite-accent-bright: color-mix(in oklab, var(--suite-accent) 85%, white);
+  --suite-accent-soft: color-mix(in oklab, var(--suite-accent) 12%, transparent);
+  --suite-accent-line: color-mix(in oklab, var(--suite-accent) 34%, transparent);
   /* shape & archival depth */
   --suite-radius-sm: 8px;
   --suite-radius: 12px;
@@ -223,7 +223,7 @@
   --tier-studied: #1e5f59;
   --tier-mastered: #6f4f12;
   --tier-never: #a1231c;
-  --acc-brass: #714e16;
+  --acc-brass: #544e46;
   --acc-embers: #903819;
   --acc-arcane: #562cd4;
   --acc-forest: #1f5e3e;

@@ -18,6 +18,7 @@ export const PACKAGE_ENTRIES = [
   "README.ru.md",
   "CHANGELOG.md",
   "API.md",
+  "build",
   "lang",
   "scripts",
   "styles",

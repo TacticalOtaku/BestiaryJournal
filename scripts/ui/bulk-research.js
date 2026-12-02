@@ -7,17 +7,19 @@ import { describeCommandError, dispatchBestiaryCommand, getBestiaryData } from "
 import { localize } from "../foundry/foundry-runtime.js";
 import { researchSkillOptions } from "../foundry/research.js";
 import { allowedResearchSkills } from "../foundry/research-skills.js";
+import { stampTheme } from "../foundry/theme-root.js";
+import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./svelte-bridge.js";
 
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const { ApplicationV2 } = foundry.applications.api;
 
 /** GM batch editor. One command persists all selected entries atomically. */
-export class BestiaryBulkResearch extends HandlebarsApplicationMixin(ApplicationV2) {
+export class BestiaryBulkResearch extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "bestiary-bulk-research-{id}",
     classes: ["bestiary-journal", "bestiary-app", "bestiary-bulk-research"],
     tag: "form",
     window: { title: "BESTIARY.BulkResearch.Title", icon: "fa-solid fa-sliders", resizable: true },
-    position: { width: 560, height: "auto" },
+    position: { width: 580, height: "auto" },
     form: {
       handler: function (event, form) {
         return this._submitSettings(form);
@@ -26,29 +28,60 @@ export class BestiaryBulkResearch extends HandlebarsApplicationMixin(Application
     },
   };
 
-  static PARTS = { form: { template: "modules/bestiary-journal/templates/bulk-research.hbs" } };
-
   constructor(options = {}) {
     super({ ...options, uniqueId: options.uniqueId ?? foundry.utils.randomID(16) });
     this.sectionId = options.sectionId;
     this.familyId = options.familyId;
+    this._saving = false;
+    this._svelteMount = null;
+    this._svelteHost = null;
+  }
+
+  inspectScope(scope, familyId = "") {
+    let targets;
+    try {
+      targets = selectResearchTargets(getBestiaryData(), {
+        scope,
+        sectionId: this.sectionId,
+        familyId: familyId || null,
+      });
+    } catch {
+      targets = [];
+    }
+    const summary = summarizeResearchTargets(targets, {
+      allowedSkills: allowedResearchSkills(),
+    });
+    const count = targets.filter((target) => !target.locked).length;
+    return {
+      count,
+      skipped: targets.length - count,
+      dc: summary.dc,
+      skills: summary.skills,
+    };
   }
 
   async _prepareContext() {
     if (!game.user.isGM) throw new Error("This editor is reserved for the Game Master");
     const section = getBestiaryData().sections.find((item) => item.id === this.sectionId);
+    const initialScope = this.familyId ? "family" : "section";
+    const initialFamilyId = this.familyId ?? "";
     return {
       sectionName: section?.name ?? "",
+      sectionImg: section?.image ?? section?.img ?? "",
+      initialScope,
+      initialFamilyId,
+      saving: Boolean(this._saving),
+      initialInspection: this.inspectScope(initialScope, initialFamilyId),
       scopes: [
         {
           value: "section",
           label: localize("BESTIARY.BulkResearch.Collection"),
-          selected: this.familyId === undefined,
+          selected: initialScope === "section",
         },
         {
           value: "family",
           label: localize("BESTIARY.BulkResearch.Family"),
-          selected: this.familyId !== undefined,
+          selected: initialScope === "family",
         },
         { value: "all", label: localize("BESTIARY.BulkResearch.All") },
       ],
@@ -60,8 +93,17 @@ export class BestiaryBulkResearch extends HandlebarsApplicationMixin(Application
     };
   }
 
+  _renderHTML(context) {
+    return renderSvelteHTML("bestiary-bulk-research", context);
+  }
+
+  _replaceHTML(result, content) {
+    return replaceSvelteHTML(this, result, content);
+  }
+
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
+    if (this._svelteMount) return;
     this.element.addEventListener("change", (event) => {
       if (["scope", "familyId"].includes(event.target.name)) this._showCurrentSettings();
       this._syncForm();
@@ -70,8 +112,60 @@ export class BestiaryBulkResearch extends HandlebarsApplicationMixin(Application
 
   _onRender(context, options) {
     super._onRender(context, options);
+    if (this._svelteMount) {
+      stampTheme(this.element);
+      return;
+    }
     this._showCurrentSettings();
     this._syncForm();
+  }
+
+  _onClose(options) {
+    destroySvelteView(this);
+    return super._onClose(options);
+  }
+
+  async applySettings({ scope, familyId = "", dcMode = "keep", dcValue = 15, skillsMode = "keep", skills = [] } = {}) {
+    if (!game.user.isGM || this._saving) return;
+    const patch = {};
+    if (dcMode === "auto") patch.dc = null;
+    if (dcMode === "set") {
+      const numericDc = Number(dcValue);
+      if (!Number.isInteger(numericDc) || numericDc < 0 || numericDc > 100) {
+        const dcInput = this.element?.querySelector('[name="dc"], .bj-research-dc-input');
+        dcInput?.reportValidity?.();
+        return;
+      }
+      patch.dc = numericDc;
+    }
+    if (skillsMode === "auto") patch.skills = [];
+    if (skillsMode === "set") {
+      patch.skills = [...skills];
+      if (!patch.skills.length) {
+        ui.notifications.warn(localize("BESTIARY.BulkResearch.PickSkill"));
+        return;
+      }
+    }
+    if (!Object.keys(patch).length) return;
+
+    this._saving = true;
+    if (this.rendered) this.render();
+    try {
+      await dispatchBestiaryCommand({
+        type: BESTIARY_COMMANDS.BULK_UPDATE_RESEARCH,
+        scope,
+        sectionId: this.sectionId,
+        familyId: familyId || null,
+        patch,
+      });
+      ui.notifications.info(localize("BESTIARY.BulkResearch.Done"));
+      await this.close();
+    } catch (error) {
+      ui.notifications.error(describeCommandError(error));
+    } finally {
+      this._saving = false;
+      if (this.rendered && this._svelteMount) this.render();
+    }
   }
 
   _targets(form = this.element) {

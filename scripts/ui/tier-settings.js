@@ -20,9 +20,11 @@ import {
   translateTierText,
 } from "../foundry/creature-display.js";
 import { localize } from "../foundry/foundry-runtime.js";
-import { activateTablistKeyboard, playApplicationEntrance } from "./ui-effects.js";
+import { stampTheme } from "../foundry/theme-root.js";
+import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./svelte-bridge.js";
+import { activateTablistKeyboard } from "./ui-effects.js";
 
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const { ApplicationV2 } = foundry.applications.api;
 const MODULE_ID = "bestiary-journal";
 const DEFAULT_BY_ID = new Map(RESEARCH_TIERS.map((tier) => [tier.id, tier]));
 
@@ -30,7 +32,7 @@ const DEFAULT_BY_ID = new Map(RESEARCH_TIERS.map((tier) => [tier.id, tier]));
  * World research configuration: manage the ordered tier ladder (names, hints,
  * icons, theme colors, insert/reorder/delete) and the block reveal thresholds.
  */
-export class BestiaryTierSettings extends HandlebarsApplicationMixin(ApplicationV2) {
+export class BestiaryTierSettings extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "bestiary-tier-settings",
     classes: ["bestiary-journal", "bestiary-app", "bestiary-tier-settings"],
@@ -71,19 +73,15 @@ export class BestiaryTierSettings extends HandlebarsApplicationMixin(Application
     },
   };
 
-  static PARTS = {
-    form: {
-      template: "modules/bestiary-journal/templates/tier-settings.hbs",
-      scrollable: [".tier-settings-body"],
-    },
-  };
-
   constructor(options = {}) {
     super(options);
     this._tab = "tiers";
     this._tiersDraft = null;
     this._blockDraft = null;
     this._encounterRevealTier = null;
+    this._saving = false;
+    this._svelteMount = null;
+    this._svelteHost = null;
   }
 
   _ensureDrafts() {
@@ -112,6 +110,8 @@ export class BestiaryTierSettings extends HandlebarsApplicationMixin(Application
       isBlocksTab: this._tab === "blocks",
       tierCount: tiers.length,
       canAdd,
+      saving: Boolean(this._saving),
+      encounterRevealTier: this._encounterRevealTier,
       tierRows: tiers.map((tier, index) => ({
         ...tier,
         index,
@@ -156,8 +156,20 @@ export class BestiaryTierSettings extends HandlebarsApplicationMixin(Application
     };
   }
 
+  _renderHTML(context) {
+    return renderSvelteHTML("bestiary-tier-settings", context);
+  }
+
+  _replaceHTML(result, content) {
+    return replaceSvelteHTML(this, result, content);
+  }
+
   _onRender(context, options) {
     super._onRender(context, options);
+    if (this._svelteMount) {
+      stampTheme(this.element);
+      return;
+    }
     activateTablistKeyboard(this.element);
 
     for (const input of this.element.querySelectorAll("[data-tier-index][data-tier-field]")) {
@@ -178,7 +190,6 @@ export class BestiaryTierSettings extends HandlebarsApplicationMixin(Application
         this._blockDraft[event.currentTarget.dataset.blockTier] = Number(event.currentTarget.value);
       });
     }
-    playApplicationEntrance(this, ".tier-settings-shell");
   }
 
   _updateTierField(index, field, value) {
@@ -279,6 +290,73 @@ export class BestiaryTierSettings extends HandlebarsApplicationMixin(Application
     this._blockDraft = defaultBlockTiers();
     this._encounterRevealTier = 1;
     this.render();
+  }
+
+  _onClose(options) {
+    destroySvelteView(this);
+    return super._onClose(options);
+  }
+
+  setTab(tab) {
+    if (!["tiers", "blocks"].includes(tab) || tab === this._tab) return;
+    this._tab = tab;
+    if (this.rendered) this.render();
+  }
+
+  updateTierField(index, field, value) {
+    this._updateTierField(index, field, value);
+    if (this._svelteMount && this.rendered && (field === "icon" || field === "color")) {
+      this.render();
+    }
+  }
+
+  insertTier(afterIndex) {
+    this._onInsertTier(afterIndex);
+  }
+
+  addTier() {
+    this._onInsertTier(this._tiersDraft.length - 1);
+  }
+
+  moveTier(fromIndex, toIndex) {
+    this._onMoveTier(fromIndex, toIndex);
+  }
+
+  removeTier(index) {
+    this._onRemoveTier(index);
+  }
+
+  setEncounterRevealTier(value) {
+    this._encounterRevealTier = Number(value);
+  }
+
+  setBlockTier(blockKey, value) {
+    this._ensureDrafts();
+    this._blockDraft[blockKey] = Number(value);
+    if (this.rendered) this.render();
+  }
+
+  restoreDefaults() {
+    this._onRestoreDefaults();
+  }
+
+  async saveConfig() {
+    if (this._saving) return;
+    this._saving = true;
+    if (this.rendered) this.render();
+    try {
+      this._ensureDrafts();
+      await saveResearchTierConfig({
+        tiers: this._tiersDraft,
+        blockTiers: this._blockDraft,
+        encounterRevealTier: this._encounterRevealTier,
+      });
+      ui.notifications.info(localize("BESTIARY.Tier.WorldSaved"));
+      await this.close();
+    } finally {
+      this._saving = false;
+      if (this.rendered && this._svelteMount) this.render();
+    }
   }
 
   async _onFormSubmit() {

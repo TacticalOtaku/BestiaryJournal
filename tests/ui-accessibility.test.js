@@ -40,16 +40,11 @@ globalThis.window = {
 };
 
 const { BestiaryEntryEditor } = await import("../scripts/ui/entry-editor.js");
-const { BestiaryCreatureView } = await import("../scripts/ui/creature-view.js");
 const { sortByKnownName } = await import("../scripts/ui/creature-cards.js");
 const { confirmDialog } = await import("../scripts/foundry/foundry-runtime.js");
 const { registerThemeRoot } = await import("../scripts/foundry/theme-root.js");
 const { activateTablistKeyboard, animateDisclosure, showContextMenu } =
   await import("../scripts/ui/ui-effects.js");
-
-test("BestiaryCreatureView marks the root wrapper part as scrollable using Foundry empty-string selector", () => {
-  assert.deepEqual(BestiaryCreatureView.PARTS.creature.scrollable, ["", ".rail-body"]);
-});
 
 test("BestiaryEntryEditor binds its change listener once across rerenders", () => {
   const editor = new BestiaryEntryEditor({ sectionId: "sec", uuid: "Actor.1" });

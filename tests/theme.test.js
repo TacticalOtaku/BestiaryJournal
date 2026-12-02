@@ -27,51 +27,14 @@ test("the system and Foundry cap motion, the user's choice holds under the cap",
   assert.equal(effectiveMotion("bogus"), "full");
 });
 
-test("cover sizes validate and stamp data-cover-size onto bestiary windows", () => {
+test("stampTheme binds fixed tokens and follows Foundry light/dark scheme", () => {
   assert.deepEqual(COVER_SIZES, ["small", "medium", "large"]);
   assert.equal(normalizeCoverSize("small"), "small");
   assert.equal(normalizeCoverSize("large"), "large");
   assert.equal(normalizeCoverSize("huge"), "medium");
 
-  const values = {
-    uiTheme: "night",
-    uiAccent: "brass",
-    uiDensity: "comfortable",
-    uiCoverSize: "small",
-    uiMotion: "full",
-  };
-  const previousGame = globalThis.game;
   const previousDocument = globalThis.document;
-  const element = {
-    dataset: {},
-    classList: {
-      contains: (name) => name === "bestiary-app",
-    },
-  };
-  globalThis.game = { settings: { get: (scope, key) => values[key] } };
-  globalThis.document = { body: { classList: { contains: () => false } } };
-  try {
-    stampTheme(element);
-    assert.equal(element.dataset.coverSize, "small");
-    values.uiCoverSize = "bogus";
-    stampTheme(element);
-    assert.equal(element.dataset.coverSize, "medium");
-  } finally {
-    globalThis.game = previousGame;
-    globalThis.document = previousDocument;
-  }
-});
-
-test("stampTheme applies aim-theme-fade only on live theme transitions when motion is enabled", () => {
-  const values = {
-    uiTheme: "night",
-    uiAccent: "brass",
-    uiDensity: "comfortable",
-    uiCoverSize: "medium",
-    uiMotion: "full",
-  };
-  const previousGame = globalThis.game;
-  const previousDocument = globalThis.document;
+  let lightBody = false;
   const classes = new Set(["bestiary-app"]);
   const element = {
     dataset: {},
@@ -81,23 +44,57 @@ test("stampTheme applies aim-theme-fade only on live theme transitions when moti
       remove: (name) => classes.delete(name),
     },
   };
-  globalThis.game = { settings: { get: (_scope, key) => values[key] } };
-  globalThis.document = { body: { classList: { contains: () => false } } };
+  globalThis.document = { body: { classList: { contains: (name) => name === "theme-light" && lightBody } } };
+  try {
+    stampTheme(element);
+    assert.equal(element.dataset.theme, "night");
+    assert.equal(element.dataset.accent, "brass");
+    assert.equal(element.dataset.density, "comfortable");
+    assert.equal(element.dataset.coverSize, "medium");
+
+    lightBody = true;
+    stampTheme(element);
+    assert.equal(element.dataset.theme, "parchment");
+
+    classes.add("theme-dark");
+    stampTheme(element);
+    assert.equal(element.dataset.theme, "night");
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
+
+test("stampTheme applies aim-theme-fade only on live Foundry scheme transitions when motion is enabled", () => {
+  const previousDocument = globalThis.document;
+  const previousMatchMedia = globalThis.matchMedia;
+  let lightBody = false;
+  let reducedMotion = false;
+  const classes = new Set(["bestiary-app"]);
+  const element = {
+    dataset: {},
+    classList: {
+      contains: (name) => classes.has(name),
+      add: (name) => classes.add(name),
+      remove: (name) => classes.delete(name),
+    },
+  };
+  globalThis.document = { body: { classList: { contains: (name) => name === "theme-light" && lightBody } } };
+  globalThis.matchMedia = () => ({ matches: reducedMotion });
   try {
     stampTheme(element);
     assert.equal(classes.has("aim-theme-fade"), false);
 
-    values.uiTheme = "parchment";
+    lightBody = true;
     stampTheme(element);
     assert.equal(classes.has("aim-theme-fade"), true);
 
     classes.delete("aim-theme-fade");
-    values.uiMotion = "off";
-    values.uiTheme = "night";
+    reducedMotion = true;
+    lightBody = false;
     stampTheme(element);
     assert.equal(classes.has("aim-theme-fade"), false);
   } finally {
-    globalThis.game = previousGame;
     globalThis.document = previousDocument;
+    globalThis.matchMedia = previousMatchMedia;
   }
 });

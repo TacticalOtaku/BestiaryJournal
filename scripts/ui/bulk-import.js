@@ -3,10 +3,11 @@ import { getBestiaryData } from "../foundry/bestiary-store.js";
 import { runCommand } from "../foundry/command-feedback.js";
 import { CREATURE_TRAIT_FIELDS, formatCR, readCreatureTraits } from "../integrations/dnd5e.js";
 import { localize } from "../foundry/foundry-runtime.js";
-import { playApplicationEntrance } from "./ui-effects.js";
+import { stampTheme } from "../foundry/theme-root.js";
+import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./svelte-bridge.js";
 import { log } from "../core/logger.js";
 
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const { ApplicationV2 } = foundry.applications.api;
 
 /**
  * Mass import of NPC cards into a collection, sourced from the world's actor
@@ -14,7 +15,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
  * linked by UUID by default; "copy into world" is offered for GMs who want
  * editable actors.
  */
-export class BestiaryBulkImport extends HandlebarsApplicationMixin(ApplicationV2) {
+export class BestiaryBulkImport extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "bestiary-bulk-import-{id}",
     classes: ["bestiary-journal", "bestiary-app", "bestiary-bulk-import"],
@@ -40,10 +41,6 @@ export class BestiaryBulkImport extends HandlebarsApplicationMixin(ApplicationV2
     },
   };
 
-  static PARTS = {
-    body: { template: "modules/bestiary-journal/templates/bulk-import.hbs" },
-  };
-
   constructor(options = {}) {
     super({ ...options, uniqueId: options.uniqueId ?? foundry.utils.randomID(16) });
     this.sectionId = options.sectionId;
@@ -57,6 +54,9 @@ export class BestiaryBulkImport extends HandlebarsApplicationMixin(ApplicationV2
     this._crMin = "";
     this._crMax = "";
     this._copyToWorld = false;
+    this._importing = false;
+    this._svelteMount = null;
+    this._svelteHost = null;
   }
 
   async _prepareContext() {
@@ -78,7 +78,9 @@ export class BestiaryBulkImport extends HandlebarsApplicationMixin(ApplicationV2
       selectedCount: this._selected.size,
       totalCount: this._entries.length,
       loading: this._loading,
+      importing: Boolean(this._importing),
       sectionName: section?.name ?? "",
+      sectionImg: section?.image ?? section?.img ?? "",
       families: [
         { id: "", name: localize("BESTIARY.Families.None"), selected: !this.familyId },
         ...selectVisibleFamilies(section, game.user).map((family) => ({
@@ -171,11 +173,48 @@ export class BestiaryBulkImport extends HandlebarsApplicationMixin(ApplicationV2
     this._entries.sort((left, right) => left.name.localeCompare(right.name));
   }
 
+  _renderHTML(context) {
+    return renderSvelteHTML("bestiary-bulk-import", context);
+  }
+
+  _replaceHTML(result, content) {
+    return replaceSvelteHTML(this, result, content);
+  }
+
   _onRender(context, options) {
     super._onRender(context, options);
+    if (this._svelteMount) {
+      stampTheme(this.element);
+      return;
+    }
     this._activateControls();
     this._applyFilters();
-    playApplicationEntrance(this, ".bulk-import-shell");
+  }
+
+  _onClose(options) {
+    destroySvelteView(this);
+    return super._onClose(options);
+  }
+
+  setSource(sourceId) {
+    this._sourceId = sourceId || "world";
+    this._entries = [];
+    this._loaded = false;
+    this._selected.clear();
+    if (this.rendered) this.render();
+  }
+
+  setFamily(familyId) {
+    this.familyId = familyId ?? "";
+  }
+
+  setCopyToWorld(checked) {
+    this._copyToWorld = Boolean(checked);
+  }
+
+  importUuids(uuids) {
+    this._selected = new Set(uuids ?? []);
+    return this._onImport();
   }
 
   _activateControls() {
@@ -271,6 +310,7 @@ export class BestiaryBulkImport extends HandlebarsApplicationMixin(ApplicationV2
     this._importing = true;
     const button = this.element?.querySelector("[data-action='importSelected']");
     if (button) button.disabled = true;
+    if (this._svelteMount && this.rendered) this.render();
     try {
       const chosen = this._entries.filter((entry) => this._selected.has(entry.uuid));
       const prepared =
@@ -300,7 +340,10 @@ export class BestiaryBulkImport extends HandlebarsApplicationMixin(ApplicationV2
       this.close();
     } finally {
       this._importing = false;
-      if (this.rendered) this._updateCounter();
+      if (this.rendered) {
+        if (this._svelteMount) this.render();
+        else this._updateCounter();
+      }
     }
   }
 

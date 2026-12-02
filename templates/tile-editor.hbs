@@ -1,35 +1,65 @@
 <section class="tile-editor-form">
-  <div class="tile-editor-preview bestiary-frame {{#unless image}}is-empty{{/unless}}">
-    <img src="{{image}}" alt="" class="{{#unless image}}is-empty{{/unless}}" />
-    <div class="tile-editor-preview-actions">
-      <button type="button" class="btn-pick-image" data-action="pickImage">
-        <i class="fa-solid fa-image"></i>{{localize imageLabel}}
-      </button>
-      <button type="button" class="btn-clear-image" data-action="clearImage" {{#unless image}}hidden{{/unless}} data-tooltip="{{localize 'BESTIARY.Entry.ClearImage'}}" aria-label="{{localize 'BESTIARY.Entry.ClearImage'}}">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
+  <div class="tile-editor-layout">
+    <div class="tile-editor-preview bestiary-frame {{#unless image}}is-empty{{/unless}}">
+      <img src="{{image}}" alt="" class="{{#unless image}}is-empty{{/unless}}" />
+      <div class="tile-editor-empty-state" aria-hidden="true">
+        <i class="fa-solid fa-book-journal-whills"></i>
+      </div>
+      <div class="tile-editor-preview-actions">
+        <button
+          type="button"
+          class="btn-pick-image"
+          data-action="pickImage"
+          data-tooltip="{{localize imageLabel}}"
+          aria-label="{{localize imageLabel}}"
+        >
+          <i class="fa-solid fa-image" aria-hidden="true"></i>
+          <span>{{localize "BESTIARY.Home.CoverAction"}}</span>
+        </button>
+        <button
+          type="button"
+          class="btn-clear-image"
+          data-action="clearImage"
+          {{#unless image}}hidden{{/unless}}
+          data-tooltip="{{localize 'BESTIARY.Entry.ClearImage'}}"
+          aria-label="{{localize 'BESTIARY.Entry.ClearImage'}}"
+        >
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="tile-editor-fields">
+      <input type="hidden" name="image" value="{{image}}" />
+
+      <div class="form-group">
+        <label for="{{fieldId}}-name">{{localize nameLabel}}</label>
+        <input
+          id="{{fieldId}}-name"
+          type="text"
+          name="name"
+          value="{{name}}"
+          placeholder="{{localize nameLabel}}"
+          required
+          autofocus
+        />
+        <p class="form-hint">{{localize hint}}</p>
+      </div>
+
+      <div class="form-group form-group-checkbox">
+        <label>
+          <input type="checkbox" name="hidden" {{#if isHidden}}checked{{/if}} />
+          <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+          <span>{{localize "BESTIARY.HiddenFromPlayers"}}</span>
+        </label>
+      </div>
     </div>
   </div>
 
-  <input type="hidden" name="image" value="{{image}}" />
-
-  <div class="form-group">
-    <label for="{{fieldId}}-name">{{localize nameLabel}}</label>
-    <input id="{{fieldId}}-name" type="text" name="name" value="{{name}}" placeholder="{{localize nameLabel}}" required autofocus />
-    <p class="form-hint">{{localize hint}}</p>
-  </div>
-
-  <div class="form-group form-group-checkbox">
-    <label>
-      <input type="checkbox" name="hidden" {{#if isHidden}}checked{{/if}} />
-      <i class="fa-solid fa-eye-slash"></i>
-      {{localize "BESTIARY.HiddenFromPlayers"}}
-    </label>
-  </div>
-
   <footer class="sheet-footer flexrow">
-    <button type="submit" class="suite-primary-button">
-      <i class="fa-solid fa-check"></i> {{localize "BESTIARY.Save"}}
+    <button type="submit" class="tile-editor-submit">
+      <i class="fa-solid fa-check" aria-hidden="true"></i>
+      <span>{{localize "BESTIARY.Save"}}</span>
     </button>
   </footer>
 </section>

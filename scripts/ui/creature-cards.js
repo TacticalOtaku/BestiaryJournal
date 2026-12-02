@@ -2,7 +2,6 @@ import { formatCR, formatDistanceUnit } from "../integrations/dnd5e.js";
 import { getWorldResearchTiers, knowledgeLensFor } from "../foundry/creature-display.js";
 import { describeTier } from "../foundry/research.js";
 import { buildImageView, buildThumbView, SILHOUETTE_PLACEHOLDER } from "../core/image-framing.js";
-import { PARTY_VIEWER } from "../core/knowledge-lens.js";
 import { selectEntryContext } from "../core/bestiary-domain.js";
 import { getBestiaryData, getBestiaryKnowledge } from "../foundry/bestiary-store.js";
 import { localize, resolveUuid } from "../foundry/foundry-runtime.js";
@@ -99,67 +98,130 @@ export function sortByKnownName(cards) {
 }
 
 /**
- * Posts a public card: an unknown creature goes out as a silhouette without a
- * name. A player (or a GM previewing as one) posts only what the whole party
- * knows, so the card never sidesteps the sharing rules; a GM posts it all
- * unless `viewer` is PARTY_VIEWER.
+ * Renders a `.bestiary-chat-card` element for a specific viewer (`game.user` by
+ * default), so every player in chat sees their own knowledge tier, name reveal,
+ * and portrait/silhouette instead of a single shared snapshot.
  */
-export async function postCreatureToChat({ uuid, sectionId, viewer }) {
-  const actor = await resolveUuid(uuid);
-  if (!actor) return;
+export async function hydrateBestiaryChatCard(card, { uuid, sectionId = null, viewer = game.user } = {}) {
+  if (!card || !uuid) return;
   const data = getBestiaryData();
   const context = selectEntryContext(data, uuid, viewer, sectionId);
-  const lens = knowledgeLensFor(
-    { data, knowledge: getBestiaryKnowledge() },
-    viewer.isGM ? viewer : PARTY_VIEWER,
-    uuid,
-  );
+  const lens = knowledgeLensFor({ data, knowledge: getBestiaryKnowledge() }, viewer, uuid);
   const { tier, knowsName } = lens;
   const knowsPortrait = lens.show("portrait");
-  const displayName = knowsName ? actor.name : localize("BESTIARY.Tier.UnknownName");
 
-  const card = document.createElement("div");
-  card.className = "bestiary-chat-card";
-  // The tier the card was posted at; a GM's full card names none.
+  const actor = await resolveUuid(uuid);
+  const source = actor ?? (context?.entry ? missingCreature(context.entry) : null);
+  const displayName = knowsName
+    ? (source?.name ?? context?.entry?.label ?? localize("BESTIARY.Tier.UnknownName"))
+    : localize("BESTIARY.Tier.UnknownName");
+
   const tiers = getWorldResearchTiers();
   const posted = tiers[tier] ? describeTier(tier, tiers) : null;
   if (posted) {
     card.dataset.tier = posted.key;
     card.dataset.tierColor = posted.color;
+  } else {
+    delete card.dataset.tier;
+    delete card.dataset.tierColor;
   }
 
-  const portrait = document.createElement("img");
-  portrait.src = knowsPortrait
-    ? actor.img || context?.entry?.thumb || CONST.DEFAULT_TOKEN
-    : SILHOUETTE_PLACEHOLDER;
-  portrait.alt = displayName;
-  // Keeps the card small once the module (and its CSS) is disabled.
-  portrait.width = portrait.height = 52;
-  if (!knowsPortrait) portrait.className = "is-silhouette";
+  const portrait = card.querySelector(".bestiary-chat-img");
+  if (portrait) {
+    if (knowsPortrait && source) {
+      const imageView = buildImageView(context?.entry, source);
+      portrait.src = imageView.src || SILHOUETTE_PLACEHOLDER;
+      portrait.setAttribute("style", imageView.imageStyle);
+      portrait.classList.remove("is-silhouette");
+    } else {
+      portrait.src = SILHOUETTE_PLACEHOLDER;
+      portrait.removeAttribute("style");
+      portrait.classList.add("is-silhouette");
+    }
+    portrait.alt = displayName;
+  }
 
-  const copy = document.createElement("div");
+  const meta = card.querySelector(".bestiary-chat-meta");
+  if (meta) {
+    let tierBadge = meta.querySelector(".bestiary-chat-tier");
+    if (posted?.label) {
+      if (!tierBadge) {
+        tierBadge = document.createElement("span");
+        tierBadge.className = "bestiary-chat-tier";
+        meta.appendChild(tierBadge);
+      }
+      tierBadge.textContent = posted.label;
+    } else {
+      tierBadge?.remove();
+    }
+  }
+
+  const nameEl = card.querySelector(".bestiary-chat-name");
+  if (nameEl) nameEl.textContent = displayName;
+
+  const link = card.querySelector("a.bestiary-creature-link");
+  if (link) link.dataset.bestiaryCreatureUuid = uuid;
+}
+
+/**
+ * Posts a spoiler-safe placeholder chat card whose actual portrait, name, and
+ * tier badge are hydrated dynamically per viewer on `renderChatMessageHTML`.
+ */
+export async function postCreatureToChat({ uuid, sectionId = null } = {}) {
+  const actor = await resolveUuid(uuid);
+  if (!actor) return;
+  const resolvedUuid = actor.uuid;
+  const fallbackName = localize("BESTIARY.Tier.UnknownName");
+
+  const card = document.createElement("div");
+  card.className = "bestiary-chat-card";
+  card.dataset.bestiaryCreatureUuid = resolvedUuid;
+  if (sectionId) card.dataset.bestiarySectionId = sectionId;
+
+  const portraitWrap = document.createElement("div");
+  portraitWrap.className = "bestiary-chat-portrait";
+  const portrait = document.createElement("img");
+  portrait.className = "bestiary-chat-img is-silhouette";
+  portrait.src = SILHOUETTE_PLACEHOLDER;
+  portrait.alt = fallbackName;
+  // Keeps the card small once the module (and its CSS) is disabled.
+  portrait.width = portrait.height = 56;
+  portraitWrap.appendChild(portrait);
+
+  const body = document.createElement("div");
+  body.className = "bestiary-chat-body";
+
+  const meta = document.createElement("div");
+  meta.className = "bestiary-chat-meta";
   const kicker = document.createElement("span");
   kicker.className = "bestiary-chat-kicker";
-  kicker.textContent = [localize("BESTIARY.Title"), posted?.label].filter(Boolean).join(" · ");
-  const name = document.createElement("strong");
-  name.textContent = displayName;
+  kicker.textContent = localize("BESTIARY.Title");
+  meta.appendChild(kicker);
 
-  const action = document.createElement("p");
+  const name = document.createElement("strong");
+  name.className = "bestiary-chat-name";
+  name.textContent = fallbackName;
+
+  const action = document.createElement("div");
+  action.className = "bestiary-chat-actions";
   const link = document.createElement("a");
   link.href = "#";
   link.className = "bestiary-creature-link";
-  link.dataset.bestiaryCreatureUuid = actor.uuid;
+  link.dataset.bestiaryCreatureUuid = resolvedUuid;
   const icon = document.createElement("i");
-  icon.className = "fa-solid fa-book-skull";
-  link.append(icon, document.createTextNode(localize("BESTIARY.OpenBestiaryCard")));
+  icon.className = "fa-solid fa-book-open";
+  icon.setAttribute("aria-hidden", "true");
+  const linkLabel = document.createElement("span");
+  linkLabel.textContent = localize("BESTIARY.OpenBestiaryCard");
+  link.append(icon, linkLabel);
 
   action.appendChild(link);
-  copy.append(kicker, name, action);
-  card.append(portrait, copy);
+  body.append(meta, name, action);
+  card.append(portraitWrap, body);
 
   await ChatMessage.create({
-    speaker: knowsName ? ChatMessage.getSpeaker({ actor }) : ChatMessage.getSpeaker({ user: game.user }),
+    speaker: ChatMessage.getSpeaker({ user: game.user }),
     content: card.outerHTML,
-    flags: { "bestiary-journal": { creatureUuid: actor.uuid } },
+    flags: { "bestiary-journal": { creatureUuid: resolvedUuid, sectionId: sectionId ?? null } },
   });
 }

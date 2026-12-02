@@ -9,7 +9,6 @@ import { getWorldMaxResearchTier } from "../foundry/creature-display.js";
 import { getPlayerUsers } from "../foundry/foundry-runtime.js";
 import { BestiaryApp } from "./bestiary-app.js";
 import { BestiaryCreatureView } from "./creature-view.js";
-import { BestiaryGuideApp } from "./guide-app.js";
 import { BestiaryKnowledgeBoard } from "./knowledge-board.js";
 
 /** The section a caller named by id or by its exact name. */
@@ -75,11 +74,6 @@ export function createApi() {
       const app = new BestiaryCreatureView({ uuid, ...options });
       app.render({ force: true });
       return app;
-    },
-
-    /** Opens the interactive onboarding and feature guide. */
-    openGuide(tab = "quickstart") {
-      return BestiaryGuideApp.open({ tab });
     },
 
     /** Opens a collection inside the unified Bestiary window by id or exact name. */

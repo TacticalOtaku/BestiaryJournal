@@ -46,23 +46,23 @@ import {
   getPreferredCommentChannel,
   getPreviewUserId,
   getFavoriteCreatureUuids,
-  getShowOnboardingHints,
   setPreferredCommentChannel,
   setPreviewUserId,
   toggleFavoriteCreature,
 } from "../foundry/client-preferences.js";
 import { confirmDialog, getPlayerUsers, localize, resolveUuid } from "../foundry/foundry-runtime.js";
 import { BestiaryEntryEditor } from "./entry-editor.js";
-import { BestiaryGuideApp } from "./guide-app.js";
 import { buildStatblock, buildTierSteps } from "./creature-statblock.js";
-import { activateTablistKeyboard, animateDisclosure, playApplicationEntrance } from "./ui-effects.js";
+import { activateTablistKeyboard, animateDisclosure } from "./ui-effects.js";
 import { bindArtwork } from "./artwork.js";
 import { markSeen } from "../foundry/knowledge-watch.js";
 import { log } from "../core/logger.js";
+import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./svelte-bridge.js";
+import { stampTheme } from "../foundry/theme-root.js";
 
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const { ApplicationV2 } = foundry.applications.api;
 
-export class BestiaryCreatureView extends HandlebarsApplicationMixin(ApplicationV2) {
+export class BestiaryCreatureView extends ApplicationV2 {
   static _instances = new Set();
 
   static DEFAULT_OPTIONS = {
@@ -138,16 +138,6 @@ export class BestiaryCreatureView extends HandlebarsApplicationMixin(Application
       clearPreview: function () {
         this._onSetPreview("");
       },
-      openGuide: function (event, target) {
-        BestiaryGuideApp.open({ tab: target?.dataset?.tab || "research" });
-      },
-    },
-  };
-
-  static PARTS = {
-    creature: {
-      template: "modules/bestiary-journal/templates/creature-view.hbs",
-      scrollable: ["", ".rail-body"],
     },
   };
 
@@ -171,6 +161,9 @@ export class BestiaryCreatureView extends HandlebarsApplicationMixin(Application
     this._commentDraftRevision = 0;
     this._commentPending = false;
     this._editingCommentId = null;
+    this._svelteMount = null;
+    this._svelteHost = null;
+    this._lastContext = null;
   }
 
   get title() {
@@ -288,7 +281,6 @@ export class BestiaryCreatureView extends HandlebarsApplicationMixin(Application
       isRailComments: this._rail === "comments",
       isRailConfig: this._rail === "config",
       isFavorite: getFavoriteCreatureUuids().has(this.actorUuid),
-      showHints: getShowOnboardingHints(),
     };
   }
 
@@ -357,24 +349,83 @@ export class BestiaryCreatureView extends HandlebarsApplicationMixin(Application
 
   // ── Rendering hooks ──
 
+  _renderHTML(context) {
+    this._lastContext = context;
+    return renderSvelteHTML("bestiary-creature-view", context);
+  }
+
+  _replaceHTML(result, content) {
+    return replaceSvelteHTML(this, result, content);
+  }
+
   _onRender(context, options) {
     super._onRender(context, options);
     this._disposeArtwork?.();
     BestiaryCreatureView._instances.add(this);
     this._syncWindowTitle();
     if (context.error) return;
-    this._activateCommentEditor();
-    this._syncCommentSubmitState();
-    this._activateGmControls();
+    if (this._svelteMount) {
+      stampTheme(this.element);
+    } else {
+      this._activateCommentEditor();
+      this._syncCommentSubmitState();
+      this._activateGmControls();
+    }
     activateTablistKeyboard(this.element);
-    playApplicationEntrance(this, ".creature-detail-view");
     this._disposeArtwork = bindArtwork(this.element);
   }
 
   _onClose(options) {
+    destroySvelteView(this);
     this._disposeArtwork?.();
     super._onClose(options);
     BestiaryCreatureView._instances.delete(this);
+  }
+
+  setPreviewUser(userId) {
+    return this._onSetPreview(userId);
+  }
+
+  setSectionExpanded(sectionKey, expanded) {
+    if (!sectionKey) return;
+    if (expanded) this._expandedSections.add(sectionKey);
+    else this._expandedSections.delete(sectionKey);
+  }
+
+  setItemExpanded(itemKey, expanded) {
+    if (!itemKey) return;
+    if (expanded) this._expandedItems.add(itemKey);
+    else this._expandedItems.delete(itemKey);
+  }
+
+  updateCommentDraft(value) {
+    this._commentDraft = value;
+    this._commentDraftRevision++;
+  }
+
+  submitComment() {
+    return this._onSubmitComment();
+  }
+
+  setUserKnowledgeTier(userId, value) {
+    if (!game.user.isGM || !userId) return;
+    return setKnowledgeTier(this.actorUuid, userId, Number(value));
+  }
+
+  setItemTier(blockKey, itemId, rawValue) {
+    if (!game.user.isGM || !blockKey || !itemId) return;
+    return this._onSetItemTier({
+      dataset: { blockKey, itemId },
+      value: rawValue,
+    });
+  }
+
+  setBlockTier(blockKey, value) {
+    if (!game.user.isGM || !blockKey) return;
+    return this._onSetBlockTier({
+      dataset: { blockTier: blockKey },
+      value,
+    });
   }
 
   /** The frame is built once; keep its title in step with what is known. */
@@ -516,6 +567,15 @@ export class BestiaryCreatureView extends HandlebarsApplicationMixin(Application
   }
 
   _syncCommentSubmitState() {
+    if (this._svelteMount && this._lastContext) {
+      this._lastContext = {
+        ...this._lastContext,
+        commentPending: this._commentPending,
+        commentDraft: this._commentDraft,
+      };
+      this._svelteMount.update({ context: this._lastContext, app: this });
+      return;
+    }
     const button = this.element?.querySelector('[data-action="submitComment"]');
     if (!button) return;
     button.disabled = this._commentPending;

@@ -1,88 +1,205 @@
-/* Bestiary Journal — editors and dialogs. Forms, bulk import, bulk research, world tiers, dialogs. */
+/* Bestiary Journal — tile editor dialog (collections & families). */
 
-/* ── Forms and dialogs ──────────────────────────────────────────────────── */
+.bestiary-app.bestiary-tile-editor {
+  --bj-ed-bg: #0b0d12;
+  --bj-ed-surface: #12151d;
+  --bj-ed-sunken: #090b10;
+  --bj-ed-text: #f0ede6;
+  --bj-ed-muted: #8e8c87;
+  --bj-ed-hairline: rgb(242 236 224 / 9%);
+  --bj-ed-hairline-strong: rgb(242 236 224 / 16%);
+  --bj-ed-focus-border: rgb(242 236 224 / 36%);
+  --bj-ed-control-bg: rgb(255 255 255 / 4%);
+  --bj-ed-control-hover: rgb(255 255 255 / 8%);
+  --bj-ed-primary-bg: #e6e2d8;
+  --bj-ed-primary-text: #12151d;
+  --bj-ed-primary-hover: #f2eee6;
+}
 
-.bestiary-app.bestiary-tile-editor .window-content,
-.bestiary-app.bestiary-entry-editor .window-content {
-  padding: 16px;
+.bestiary-app[data-theme="parchment"].bestiary-tile-editor,
+.theme-light .bestiary-app.bestiary-tile-editor {
+  --bj-ed-bg: #f4efe6;
+  --bj-ed-surface: #ece6da;
+  --bj-ed-sunken: #e4ddd0;
+  --bj-ed-text: #1c1915;
+  --bj-ed-muted: #5b544b;
+  --bj-ed-hairline: rgb(28 25 21 / 10%);
+  --bj-ed-hairline-strong: rgb(28 25 21 / 18%);
+  --bj-ed-focus-border: rgb(28 25 21 / 38%);
+  --bj-ed-control-bg: rgb(28 25 21 / 4%);
+  --bj-ed-control-hover: rgb(28 25 21 / 8%);
+  --bj-ed-primary-bg: #1c1915;
+  --bj-ed-primary-text: #f4efe6;
+  --bj-ed-primary-hover: #2d2822;
+}
+
+.bestiary-app.bestiary-tile-editor .window-content {
+  padding: 18px 20px;
+  background: var(--bj-ed-bg);
+  color: var(--bj-ed-text);
+  font-family: var(--suite-font-body, "Bestiary Onest", system-ui, sans-serif);
   overflow: auto;
 }
-.tile-editor-form,
-.entry-editor-form {
+
+.tile-editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tile-editor-layout {
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.tile-editor-fields {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
 }
+
 .tile-editor-preview {
   position: relative;
   height: auto;
-  aspect-ratio: 4 / 3;
-  max-height: 220px;
-  border: 1px solid var(--suite-border);
-  border-radius: var(--suite-radius);
+  aspect-ratio: 3 / 4.25;
+  border: 1px solid var(--bj-ed-hairline-strong);
+  border-radius: 12px;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 35%, var(--suite-accent-soft), transparent 72%), var(--suite-sunken);
+  background: var(--bj-ed-sunken);
+  box-shadow: 0 12px 26px rgb(0 0 0 / 34%);
 }
+
+.tile-editor-preview::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 8px;
+  border: 1px solid rgb(242 236 224 / 8%);
+  pointer-events: none;
+  z-index: 2;
+}
+
 .tile-editor-preview.is-empty {
-  aspect-ratio: auto;
-  height: 76px;
   border-style: dashed;
-  border-color: var(--suite-border-strong);
-  background: none;
+  border-color: var(--bj-ed-hairline-strong);
+  background: var(--bj-ed-control-bg);
+  box-shadow: none;
 }
-.tile-editor-preview.is-empty .tile-editor-preview-actions {
-  inset: 0;
-  align-items: center;
-  justify-content: center;
-  padding: 0 12px;
+
+.tile-editor-preview.is-empty::after {
+  border-color: rgb(242 236 224 / 4%);
 }
-.tile-editor-preview.is-empty .btn-pick-image {
-  flex: 0 1 auto;
-  padding: 0 14px;
+
+.tile-editor-empty-state {
+  position: absolute;
+  inset: 0 0 38px 0;
+  display: none;
+  place-items: center;
+  color: var(--bj-ed-muted);
+  font-size: 1.55rem;
+  opacity: 0.42;
+  pointer-events: none;
 }
+
+.tile-editor-preview.is-empty .tile-editor-empty-state {
+  display: grid;
+}
+
 .tile-editor-preview img {
   width: 100%;
   height: 100%;
   border: 0;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
   display: block;
 }
+
 .tile-editor-preview img.is-empty {
   display: none;
 }
+
 .tile-editor-preview-actions {
   position: absolute;
-  /* `.bestiary-frame > img` is lifted to z-index 1; the buttons must sit above an uploaded cover. */
   z-index: 3;
-  inset: auto 10px 10px 10px;
+  inset: auto 8px 8px 8px;
   display: flex;
-  gap: 7px;
+  gap: 6px;
 }
-.btn-pick-image {
-  flex: 1;
-  min-height: 36px;
-  border: 1px solid var(--suite-border-strong);
-  border-radius: var(--suite-radius-sm);
-  background: var(--suite-raised);
-  color: var(--suite-text);
+
+.bestiary-app.bestiary-tile-editor .btn-pick-image,
+.bestiary-app.bestiary-tile-editor .btn-clear-image {
+  height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid rgb(242 236 224 / 22%);
+  border-radius: 8px;
+  background: rgb(11 13 18 / 84%);
+  backdrop-filter: blur(8px);
+  color: #f0ede6;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-}
-.btn-clear-image {
-  width: 36px;
-  min-height: 36px;
-  border: 1px solid var(--suite-border-strong);
-  border-radius: var(--suite-radius-sm);
-  background: var(--suite-raised);
-  color: var(--suite-danger);
+  gap: 6px;
+  box-shadow: none;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 80ms ease;
 }
 
-/* Foundry shares these class names. Keep our overrides inside Bestiary windows;
-   :where() preserves the original specificity of the component rules. */
-:where(.bestiary-app) .form-group {
+.bestiary-app.bestiary-tile-editor .btn-pick-image {
+  flex: 1;
+  min-width: 0;
+}
+
+.bestiary-app.bestiary-tile-editor .btn-pick-image > i,
+.bestiary-app.bestiary-tile-editor .btn-pick-image > span {
+  color: inherit;
+}
+
+.bestiary-app.bestiary-tile-editor .btn-pick-image > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bestiary-app.bestiary-tile-editor .btn-pick-image:hover,
+.bestiary-app.bestiary-tile-editor .btn-clear-image:hover {
+  background: rgb(22 26 36 / 94%);
+  border-color: rgb(242 236 224 / 36%);
+}
+
+.bestiary-app.bestiary-tile-editor .btn-pick-image:focus-visible,
+.bestiary-app.bestiary-tile-editor .btn-clear-image:focus-visible {
+  outline: 2px solid rgb(242 236 224 / 52%);
+  outline-offset: 2px;
+}
+
+.bestiary-app.bestiary-tile-editor .btn-pick-image:active:not(:disabled),
+.bestiary-app.bestiary-tile-editor .btn-clear-image:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.bestiary-app.bestiary-tile-editor .btn-clear-image {
+  width: 32px;
+  padding: 0;
+  flex: 0 0 auto;
+  color: #e49494;
+}
+
+.bestiary-app.bestiary-tile-editor .btn-clear-image > i {
+  color: inherit;
+}
+
+.bestiary-tile-editor .form-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -91,883 +208,136 @@
   padding: 0;
   min-width: 0;
 }
-:where(.bestiary-app) .form-group > :is(label, legend) {
-  color: var(--suite-muted);
-  font-size: 0.8rem;
+
+.bestiary-tile-editor .form-group > label {
+  color: var(--bj-ed-muted);
+  font-family: var(--suite-font-mono, "Bestiary JetBrains Mono", monospace);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
-/* Form controls take the window's theme, not Foundry's: zero specificity, so every component rule still wins. */
-:where(.bestiary-app .window-content) :where(input[type="text"], input[type="number"], select) {
-  height: 34px;
-  padding: 0 9px;
-  border: 1px solid var(--suite-border-strong);
-  border-radius: var(--suite-radius-sm);
-  background: var(--suite-sunken);
-  color: var(--suite-text);
-  font-size: 0.86rem;
+
+.bestiary-tile-editor input[type="text"] {
+  height: 36px;
+  margin: 0;
+  padding: 0 11px;
+  border: 1px solid var(--bj-ed-hairline-strong);
+  border-radius: 8px;
+  background: var(--bj-ed-control-bg);
+  color: var(--bj-ed-text);
+  font-family: inherit;
+  font-size: 0.84rem;
+  line-height: 1;
+  box-shadow: none;
+  outline: none;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
 }
-:where(.bestiary-app .window-content) :where(option) {
-  background: var(--suite-raised);
-  color: var(--suite-text);
+
+.bestiary-tile-editor input[type="text"]:focus {
+  border-color: var(--bj-ed-focus-border);
+  background: var(--bj-ed-control-hover);
+  box-shadow: none;
 }
-:where(.bestiary-app .window-content) input[type="checkbox"] {
-  accent-color: var(--suite-accent);
+
+.bestiary-tile-editor .form-hint {
+  margin: 0;
+  color: var(--bj-ed-muted);
+  font-size: 0.74rem;
+  line-height: 1.45;
+  text-wrap: pretty;
 }
-:where(.bestiary-app) .form-group-checkbox > label {
+
+.bestiary-tile-editor .form-group-checkbox > label {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: var(--suite-text);
-  font-size: 0.86rem;
+  padding: 10px 12px;
+  border: 1px solid var(--bj-ed-hairline);
+  border-radius: 9px;
+  background: var(--bj-ed-control-bg);
+  color: var(--bj-ed-text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
 }
-:where(.bestiary-app) .form-group-checkbox i {
-  color: var(--suite-subtle);
+
+.bestiary-tile-editor .form-group-checkbox > label:hover {
+  background: var(--bj-ed-control-hover);
+  border-color: var(--bj-ed-hairline-strong);
 }
-:where(.bestiary-app) .form-hint {
-  margin: 0;
-  color: var(--suite-subtle);
-  font-size: 0.76rem;
-  line-height: 1.5;
-  text-wrap: pretty;
+
+.bestiary-tile-editor .form-group-checkbox > label:has(input:focus-visible) {
+  outline: 2px solid var(--bj-ed-focus-border);
+  outline-offset: 2px;
 }
-/* Editors close on one ruled footer; the action keeps its own width instead of Foundry's full-width flexrow. */
-:where(.bestiary-app) .sheet-footer {
+
+.bestiary-tile-editor .form-group-checkbox i {
+  color: var(--bj-ed-muted);
+  font-size: 0.78rem;
+}
+
+.bestiary-tile-editor .sheet-footer {
   display: flex;
   justify-content: flex-end;
   gap: 9px;
   margin-top: 2px;
-  padding-top: 12px;
-  border-top: 1px solid var(--suite-border);
-}
-.bestiary-app .sheet-footer > button,
-.bestiary-app .bulk-import-footer > button {
-  flex: 0 0 auto;
-  min-width: 140px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bj-ed-hairline);
 }
 
-.entry-editor-heading h1 {
-  font-size: 1.35rem;
-}
-.entry-editor-grid {
-  display: grid;
-  grid-template-columns: minmax(200px, 224px) minmax(0, 1fr);
-  gap: 20px;
-}
-.entry-editor-frame {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.entry-focus-stage {
-  position: relative;
-  aspect-ratio: 3 / 4;
-  border: 1px solid var(--suite-border);
-  border-radius: var(--suite-radius);
-  overflow: hidden;
-  cursor: crosshair;
-  touch-action: none;
-}
-.entry-focus-stage .bestiary-frame {
-  position: absolute;
-  inset: 0;
-}
-.entry-focus-dot {
-  position: absolute;
-  z-index: 3;
-  width: 20px;
-  height: 20px;
-  margin: -10px 0 0 -10px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--suite-accent) 70%, transparent);
-  box-shadow: 0 0 0 2px rgb(0 0 0 / 35%);
-  opacity: 0.45;
-  pointer-events: none;
-  transition: opacity var(--suite-fast);
-}
-.entry-focus-dot.is-active {
-  opacity: 1;
-}
-.entry-frame-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.entry-frame-controls .suite-segmented {
-  width: 100%;
-}
-/* Text only: with an icon «Кадрирование» no longer fits half of the art column. */
-.entry-frame-controls .suite-segmented button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 32px;
-  padding: 0 8px;
-  justify-content: center;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-.entry-frame-controls .suite-segmented button > i {
-  display: none;
-}
-.entry-editor-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-.entry-dc-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
-}
-.entry-skill-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 6px;
-}
-.entry-skill-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 9px;
-  border: 1px solid var(--suite-border);
-  border-radius: var(--suite-radius-sm);
-  background: var(--suite-surface);
-  font-size: 0.8rem;
-  min-width: 0;
-}
-.entry-skill-option span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.entry-skill-option:has(input:checked) {
-  border-color: var(--suite-accent);
-  background: var(--suite-accent-soft);
-}
-
-/* Bulk import */
-.bestiary-app.bestiary-bulk-import .window-content {
-  padding: 0;
-}
-/* A column, not a fixed row grid: the "copy to world" row only exists for
-   compendium sources, and the list must always take the remaining height. */
-.bulk-import-shell {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  padding: 18px 22px 16px;
-  gap: 12px;
-}
-.bulk-import-shell > * {
-  flex: 0 0 auto;
-}
-.bulk-import-shell > .bulk-import-list {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-.bulk-import-header h1 {
-  font-size: 1.4rem;
-}
-.bulk-import-lead {
-  margin: 5px 0 0;
-  color: var(--suite-subtle);
-  font-size: 0.82rem;
-}
-.bulk-import-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(200px, 1.3fr) 150px;
-  gap: 10px;
-  align-items: end;
-}
-.bulk-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.bulk-field span {
-  color: var(--suite-subtle);
-  font-size: 0.75rem;
-}
-
-.bulk-cr-range {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.bulk-cr-range label {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.bulk-cr-range span {
-  color: var(--suite-subtle);
-  font-size: 0.75rem;
-}
-.bulk-cr-range input {
-  width: 100%;
-}
-.bulk-copy-field {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 9px;
-  color: var(--suite-text);
-  font-size: 0.86rem;
-}
-.bulk-copy-field small {
-  color: var(--suite-subtle);
-  font-size: 0.75rem;
-}
-.bulk-import-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.bulk-import-counts {
-  display: flex;
-  gap: 16px;
-  color: var(--suite-subtle);
-  font-size: 0.8rem;
-}
-.bulk-import-counts strong {
-  color: var(--suite-text);
-}
-.bulk-import-bulk-actions {
-  display: flex;
-  gap: 7px;
-}
-.bulk-import-list {
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  padding-right: 4px;
-  border-top: 1px solid var(--suite-border);
-}
-.bulk-import-row {
-  display: grid;
-  grid-template-columns: 18px 30px minmax(0, 1.6fr) minmax(0, 1fr) 74px auto;
-  align-items: center;
-  gap: 10px;
-  padding: 3px 8px;
-  border-bottom: 1px solid var(--suite-border);
-  font-size: 0.84rem;
-  cursor: pointer;
-}
-.bulk-import-row:hover {
-  background: var(--suite-hover);
-}
-.bulk-import-row.is-present {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.bulk-import-row img {
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: var(--suite-radius-sm);
-  object-fit: cover;
-}
-.bulk-row-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bulk-row-meta,
-.bulk-row-cr {
-  color: var(--suite-subtle);
-  font-size: 0.77rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bulk-row-flag {
-  color: var(--suite-warning);
-  font-size: 0.73rem;
-  font-style: normal;
-}
-.bulk-import-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 9px;
-  padding-top: 12px;
-  border-top: 1px solid var(--suite-border);
-}
-
-/* Tier settings */
-.bestiary-app.bestiary-tier-settings .window-content {
-  padding: 0;
-}
-.tier-settings-shell {
-  height: 100%;
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  padding: 18px 22px 16px;
-  gap: 12px;
-}
-.tier-settings-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-.tier-settings-header h1 {
-  font-size: 1.4rem;
-}
-.tier-settings-hint {
-  margin: 6px 0 0;
-  max-width: 62ch;
-  color: var(--suite-subtle);
-  font-size: 0.82rem;
-  line-height: 1.55;
-}
-.tier-settings-tabs {
-  margin-top: -2px;
-}
-.tier-settings-body {
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  padding-right: 6px;
-}
-.tier-settings-body .tier-group {
-  padding: 10px 0 6px;
-  border-top: 1px solid var(--suite-border);
-}
-.tier-settings-body .tier-group:first-child {
-  border-top: 0;
-}
-.tier-def-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.tier-def-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: start;
-  padding: 10px 12px;
-  border: 1px solid var(--suite-border);
-  border-left: 3px solid var(--tier-color, var(--tier-unknown));
-  border-radius: var(--suite-radius-sm);
-  background: var(--suite-surface);
-}
-.tier-def-badge {
+.bestiary-app.bestiary-tile-editor .tile-editor-submit {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-width: 48px;
-  height: 32px;
-  padding: 0 8px;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--tier-color, var(--tier-unknown)) 15%, transparent);
-  color: var(--tier-color, var(--tier-unknown));
-  font-size: 0.82rem;
-}
-.tier-def-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
-  gap: 8px 10px;
-}
-.tier-def-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.tier-def-field.is-wide {
-  grid-column: 1 / -1;
-}
-.tier-def-field span {
-  color: var(--suite-subtle);
-  font-size: 0.72rem;
-}
-.tier-def-actions {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-.tier-def-actions .is-danger:not(:disabled):hover {
-  color: var(--suite-danger);
-  border-color: var(--suite-danger);
-}
-.tier-def-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--suite-border);
-}
-.tier-max-notice {
-  color: var(--suite-subtle);
-  font-size: 0.78rem;
-}
-.tier-encounter-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  font-size: 0.82rem;
-  color: var(--suite-muted);
-}
-.tier-encounter-field select {
-  min-width: 170px;
+  gap: 7px;
+  height: 34px;
+  min-width: 132px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bj-ed-primary-bg);
+  color: var(--bj-ed-primary-text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: none;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    transform 80ms ease;
 }
 
-/* Dialog helpers */
-.bestiary-dialog .bestiary-share-lead,
-.bestiary-import-dialog p {
-  margin: 0 0 11px;
-  font-size: 0.87rem;
-}
-.bestiary-share-list {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  max-height: 260px;
-  overflow-y: auto;
-  margin-bottom: 12px;
-}
-.bestiary-share-row {
-  display: grid;
-  grid-template-columns: 18px 28px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 9px;
-  border: 1px solid var(--suite-border);
-  border-radius: var(--suite-radius-sm);
-  font-size: 0.84rem;
-  cursor: pointer;
-}
-.bestiary-share-row:hover {
-  background: var(--suite-hover);
-}
-.bestiary-share-row img {
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 50%;
-  object-fit: cover;
-}
-.bestiary-share-name {
-  color: var(--user-color, inherit);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bestiary-share-row em {
-  color: var(--suite-subtle);
-  font-size: 0.76rem;
-  font-style: normal;
-}
-.bestiary-share-tier {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 9px;
-  font-size: 0.85rem;
-}
-.bestiary-share-tier select {
-  height: 34px;
-  padding: 0 9px;
-  border: 1px solid var(--suite-border);
-  border-radius: var(--suite-radius-sm);
-  background: var(--suite-surface);
+.bestiary-app.bestiary-tile-editor .tile-editor-submit > i,
+.bestiary-app.bestiary-tile-editor .tile-editor-submit > span {
   color: inherit;
 }
-.bestiary-share-note,
-.bestiary-import-note {
-  margin: 0;
-  color: var(--suite-subtle);
-  font-size: 0.78rem;
-  line-height: 1.5;
+
+.bestiary-app.bestiary-tile-editor .tile-editor-submit:hover:not(:disabled) {
+  background: var(--bj-ed-primary-hover);
 }
 
-:where(.bestiary-app) .bulk-row-name {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  overflow-wrap: anywhere;
+.bestiary-app.bestiary-tile-editor .tile-editor-submit:focus-visible {
+  outline: 2px solid var(--bj-ed-focus-border);
+  outline-offset: 2px;
 }
 
-/* Batch research editor. All selectors stay inside module windows. */
-.bestiary-app.bestiary-bulk-research .window-content {
-  padding: 0;
-  overflow: auto;
-}
-:where(.bestiary-app) .bulk-research-form {
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-:where(.bestiary-app) .bulk-research-form [hidden] {
-  display: none !important;
-}
-:where(.bestiary-app) .bulk-research-heading h1 {
-  font-family: var(--suite-font-display);
-  font-size: 1.45rem;
-  line-height: 1.15;
-}
-:where(.bestiary-app) .bulk-research-heading p {
-  margin: 8px 0 0;
-  color: var(--suite-muted);
-  font-size: 0.84rem;
-  line-height: 1.5;
-}
-:where(.bestiary-app) .bulk-research-fields {
-  display: grid;
-  gap: 14px;
-}
-:where(.bestiary-app) .bulk-research-fields .form-group {
-  margin: 0;
-  flex: none;
-  align-items: stretch;
-}
-:where(.bestiary-app) .bulk-research-fields .form-group > span {
-  color: var(--suite-muted);
-  font-size: 0.82rem;
-}
-:where(.bestiary-app) .bulk-research-fields select,
-:where(.bestiary-app) .bulk-research-fields input[type="number"] {
-  width: 100%;
-  flex: none;
-}
-:where(.bestiary-app) .bulk-research-divider {
-  height: 1px;
-  background: var(--suite-border);
-  margin: 2px 0;
-}
-:where(.bestiary-app) .bulk-research-skills {
-  margin: 0;
-  padding: 12px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-  border: 1px solid var(--suite-border);
-  border-radius: var(--suite-radius-sm);
-}
-:where(.bestiary-app) .bulk-research-skills legend {
-  font-size: 0.78rem;
-  color: var(--suite-muted);
-  padding: 0 5px;
-}
-:where(.bestiary-app) .bulk-research-skills label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 0.86rem;
-  min-width: 0;
-}
-:where(.bestiary-app) .bulk-research-skills label span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-:where(.bestiary-app) .bulk-research-footer {
-  border-top: 1px solid var(--suite-border);
-  padding-top: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-:where(.bestiary-app) .bulk-research-footer p {
-  margin: 0;
-  color: var(--suite-muted);
-  font-size: 0.8rem;
-  line-height: 1.5;
-}
-:where(.bestiary-app) .bulk-research-footer button {
-  flex: 0 0 auto;
-  min-width: 160px;
+.bestiary-app.bestiary-tile-editor .tile-editor-submit:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
-/* Windows whose content is a plain form or dialog keep a comfortable inset. */
-.bestiary-app.bestiary-dialog .window-content {
-  padding: 14px 16px;
-  overflow: auto;
-}
-/* The button reset above drops Foundry's min-width, so footer buttons shrank
-   until their labels overlapped; keep the label width and wrap instead. */
-.bestiary-app.bestiary-dialog .form-footer > button {
-  flex: 1 1 auto;
-  white-space: nowrap;
-}
-.bestiary-import-plan-title {
-  margin: 4px 0 6px;
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-.bestiary-import-plan {
-  margin: 0 0 11px;
-  padding-left: 18px;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: var(--suite-muted);
-}
-
-@container bestiary-window (max-width: 640px) {
-  .bulk-import-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container bestiary-window (max-width: 520px) {
-  .entry-editor-grid {
+@container bestiary-window (max-width: 460px) {
+  .tile-editor-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .entry-editor-frame {
-    max-width: 220px;
-  }
-  .bulk-import-controls {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .bulk-import-row {
-    grid-template-columns: 18px 30px minmax(0, 1fr) auto;
-  }
-  .bulk-row-meta {
-    display: none;
-  }
-  :where(.bestiary-app) .bulk-research-skills {
-    grid-template-columns: 1fr;
-  }
-  :where(.bestiary-app) .bulk-research-footer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .tier-def-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .tier-def-fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .guide-footer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .guide-footer-actions {
-    justify-content: flex-end;
-  }
-}
-
-/* Onboarding and interactive guide modal */
-.bestiary-app.bestiary-guide .window-content {
-  padding: 0;
-}
-.guide-shell {
-  height: 100%;
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  padding: 18px 22px 16px;
-  gap: 12px;
-}
-.guide-header {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--suite-border);
-}
-.guide-kicker-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-bottom: 3px;
-}
-.guide-role-pill {
-  padding: 2px 8px;
-  border-radius: 99px;
-  background: var(--suite-accent-soft);
-  color: var(--suite-accent);
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-.guide-header h1 {
-  font-size: 1.4rem;
-}
-.guide-lead {
-  margin: 6px 0 0;
-  color: var(--suite-subtle);
-  font-size: 0.84rem;
-  line-height: 1.5;
-}
-.guide-scroll {
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  padding-right: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.guide-step-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.guide-step-card {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-  padding: 13px 15px;
-  border: 1px solid var(--suite-border);
-  border-radius: var(--suite-radius);
-  background: var(--suite-surface);
-}
-.guide-step-num {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--suite-accent);
-  color: var(--suite-on-accent);
-  font-weight: 700;
-  font-size: 0.9rem;
-}
-.guide-step-body h2 {
-  margin: 0;
-  font-size: 0.96rem;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--suite-text);
-}
-.guide-step-body h2 i {
-  color: var(--suite-accent);
-}
-.guide-step-body p {
-  margin: 6px 0 0;
-  color: var(--suite-muted);
-  font-size: 0.83rem;
-  line-height: 1.5;
-}
-.guide-action-btn {
-  margin-top: 10px;
-}
-.guide-feature-card .guide-action-btn {
-  margin-top: auto;
-  padding-top: 6px;
-}
-.guide-card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 10px;
-}
-.guide-feature-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 13px 14px;
-  border: 1px solid var(--suite-border);
-  border-radius: var(--suite-radius);
-  background: var(--suite-surface);
-}
-.guide-feature-card header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.guide-feature-icon {
-  width: 32px;
-  height: 32px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  border-radius: var(--suite-radius-sm);
-  background: var(--suite-accent-soft);
-  color: var(--suite-accent);
-}
-.guide-feature-card h2 {
-  margin: 0;
-  font-size: 0.92rem;
-  color: var(--suite-text);
-}
-.guide-feature-card p {
-  margin: 0;
-  color: var(--suite-muted);
-  font-size: 0.81rem;
-  line-height: 1.5;
-}
-.guide-kbd {
-  display: inline-block;
-  margin-top: 3px;
-  padding: 2px 7px;
-  border: 1px solid var(--suite-border-strong);
-  border-radius: 5px;
-  background: var(--suite-raised);
-  color: var(--suite-accent);
-  font-family: inherit;
-  font-size: 0.74rem;
-  font-weight: 600;
-}
-.guide-ladder-block {
-  padding: 12px 14px;
-  border: 1px solid var(--suite-border);
-  border-radius: var(--suite-radius);
-  background: var(--suite-surface);
-}
-.guide-ladder-block h2 {
-  margin: 0;
-  font-size: 0.96rem;
-}
-.guide-section-hint {
-  margin: 4px 0 10px;
-  color: var(--suite-subtle);
-  font-size: 0.79rem;
-}
-.guide-ladder-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.guide-ladder-item {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  padding: 7px 10px;
-  border-radius: var(--suite-radius-sm);
-  background: var(--suite-raised);
-  border-left: 3px solid var(--tier-color, var(--tier-unknown));
-}
-.guide-ladder-level {
-  color: var(--suite-subtle);
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-.guide-ladder-item p {
-  margin: 0;
-  color: var(--suite-muted);
-  font-size: 0.8rem;
-}
-.guide-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--suite-border);
-}
-.guide-hints-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--suite-muted);
-  font-size: 0.83rem;
-}
-.guide-footer-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }

@@ -93,37 +93,37 @@ Creature knowledge is tracked per player along a customizable research ladder (4
 
 ### Collections, Families, Bulk Import & Research Config
 
-- **Unified workspace & families showcase:** Collections open inside the main window with a persistent collections sidebar, a **Cards / List / Families** switcher, a compact collection header and smart quick-preview inspector (inline family switcher and whole-party tier quick-set for GMs), a horizontal **Recently Added** shelf on the Overview, visual family banners with cover art and progress bars, drag-and-drop between families (including directly onto large family showcase cards), and filtering by family, type, size, or CR.
+- **Collection-first workspace & families showcase:** Collections Home displays collection covers with cover-adapted ambient glow and GM drag-and-drop reordering. Selecting a collection transitions smoothly in-window to Collection Detail with family showcase cards, creature grid, drag-and-drop between families, and filtering/sorting by family, type, size, or CR.
 - **Bulk research configuration:** Update research DC and allowed skills across a collection, family, or the whole bestiary while preserving locked entries.
-- **Bulk import & portability:** Import NPCs from world actors and compendiums (with filters and optional world-actor copying), drop actor folders straight into a collection, and export/import structure & knowledge as JSON (`merge` or `replace all`).
+- **Bulk import & portability:** Import NPCs from world actors and compendiums (with `/` keyboard search, filters, CR range, and optional world-actor copying), drop actor folders straight into a collection, and export/import structure & knowledge as JSON (`merge` or `replace all`).
 
 ### Interface & Artwork
 
-- **Editorial Codex layout & Look drawer** (user & client preferences): Clean editorial typography and docked sheet inspector responsive to each Foundry window's width (`@container`), with **Night**, **Parchment**, **Auto**, and **Match AIM** themes (integrates with _AIM: Actor Window_), 6 accent colors, 2 density modes (**Comfortable** / **Compact**), 3 collection cover sizes (**Small** / **Medium** / **Large**), and motion levels respecting OS reduced-motion and Foundry low-performance mode.
+- **Obsidian & Warm Parchment interface:** Built with **Svelte 5** and **GSAP**, featuring a two-column artbook Creature Sheet (with fullscreen artwork lightbox and tabbed dossier rail), per-viewer dynamic chat cards tailored to each player's knowledge tier, and neutral theme-matched scrollbars. Light and dark palettes automatically follow Foundry VTT's color scheme and respect OS reduced-motion and Foundry low-performance settings.
 - **Bundled typography:** Built on the unified **Onest** variable font (`Latin` + `Cyrillic`) across headings, UI, and tabular numeric metrics.
-- **Smart framing & animated art:** Unknown creatures display Foundry's placeholder portrait; collection covers show the full artwork over a blurred backdrop; creature portraits and tokens support focal-point cropping, and animated GIF/WebP art plays on hover or keyboard focus.
+- **Smart framing & animated art:** Unknown creatures display Foundry's `mystery-man.svg` placeholder at a uniform size; creature portraits and tokens support `4:3` focal-point cropping and `contain`/`cover` toggles in Entry Settings; animated GIF/WebP art plays on hover or keyboard focus.
 
 ### Built for GMs & Players
 
-| For Gamemasters                                                       | For Players                                            |
-| --------------------------------------------------------------------- | ------------------------------------------------------ |
-| **Party Knowledge** board (`creature × player`)                       | **New** badge and notifications on tier advances       |
-| **Bestiary…** menu in Actor Directory, NPC sheet (`⋮`), and Token HUD | Personal progress bars on collection covers            |
-| Party-wide progress on covers & **Encounter Reveal** on combat start  | Separate **Unidentified** group hiding family spoilers |
-| Clean reference statblocks without NPC roll clutter                   | Share creature cards to chat capped by party knowledge |
+| For Gamemasters                                                                                   | For Players                                                          |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **Party Knowledge** board (`creature × player`)                                                   | **New** badge and notifications on tier advances                     |
+| **Bestiary…** menu in Actor Directory & NPC sheet (`⋮`); one-click Token HUD card-to-chat button  | Personal progress bars on collection covers                          |
+| Party-wide progress on covers & **Encounter Reveal** on combat start                              | Separate **Unidentified** group hiding family spoilers               |
+| Clean reference statblocks without NPC roll clutter                                               | Per-viewer dynamic chat cards matching each recipient's knowledge    |
 
 ---
 
 ## Entry Points
 
-| Entry Point          | Where to find it                                                                       |
-| -------------------- | -------------------------------------------------------------------------------------- |
-| **Keybinding**       | `Shift + B` by default (rebindable under _Configure Controls_)                         |
-| **Journals sidebar** | Header button in the **Journals** tab                                                  |
-| **Actor actions**    | **Bestiary…** in the Actor Directory context menu, NPC sheet `⋮` menu, and Token HUD   |
-| **Chat cards**       | **Send to Chat** on a creature card or **Post Party Knowledge** from a collection menu |
-| **Module Settings**  | _Configure Settings → Module Settings → Bestiary Journal_                              |
-| **Macros & modules** | Public API `game.bestiaryJournal` — see [API.md](API.md)                               |
+| Entry Point          | Where to find it                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Keybinding**       | `Shift + B` by default (rebindable under _Configure Controls_)                                         |
+| **Journals sidebar** | Header button in the **Journals** tab                                                                  |
+| **Actor actions**    | **Bestiary…** in the Actor Directory context menu and NPC sheet `⋮` menu; **Send card to chat** on Token HUD |
+| **Chat cards**       | **Send to Chat** on a creature card, Token HUD button, or **Post Party Knowledge** from a collection menu |
+| **Module Settings**  | _Configure Settings → Module Settings → Bestiary Journal_                                              |
+| **Macros & modules** | Public API `game.bestiaryJournal` — see [API.md](API.md)                                               |
 
 ---
 
@@ -145,9 +145,8 @@ Creature knowledge is tracked per player along a customizable research ladder (4
 
 ### Client Settings & Appearance
 
-- **Show guide & contextual hints** (user setting, on by default) — opens the interactive walkthrough once on first open and displays quick-tip banners and inline hints (reopen anytime via `?` or **Guide & tips**).
 - **Debug logging** (client setting, off by default) — detailed diagnostics in the browser console.
-- **Window appearance** — theme, accent, density, cover size, and motion level are configured via the palette button in the library window.
+- **Theme** — **Obsidian** (dark) and **Warm Parchment** (light) modes automatically follow Foundry VTT's interface color scheme.
 
 > [!NOTE]
 > **Foundry VTT Architectural Note**
@@ -157,12 +156,13 @@ Creature knowledge is tracked per player along a customizable research ladder (4
 
 ## Development
 
-Requires **Node.js 24+** (zero build step or runtime dependencies). GitHub Actions runs [ci.yml](.github/workflows/ci.yml) on Node.js 24 and 26; tagged releases (`v*`) publish the ZIP archive and `module.json` via [release.yml](.github/workflows/release.yml).
+Requires **Node.js 24+** (UI built with **Vite 8**, **Svelte 5**, and **GSAP 3** into `build/bestiary-journal.js`). GitHub Actions runs [ci.yml](.github/workflows/ci.yml) on Node.js 24 and 26; tagged releases (`v*`) publish the ZIP archive and `module.json` via [release.yml](.github/workflows/release.yml).
 
 ```bash
 npm install
-npm run check    # ESLint, manifest/import/locale validation, and unit tests
-npm run deploy   # Copy module into Foundry Data/modules/bestiary-journal
+npm run build    # Bundle Svelte 5 UI with Vite into build/bestiary-journal.js
+npm run check    # Build, ESLint, manifest/import/locale validation, and unit tests
+npm run deploy   # Build and copy module into Foundry Data/modules/bestiary-journal
 npm run package  # Build release archive into dist/bestiary-journal-v<version>.zip
 npm run release  # Run check + package
 ```

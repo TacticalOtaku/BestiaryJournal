@@ -1,23 +1,40 @@
 import { canUserViewBestiaryCreature, getBestiaryData } from "./bestiary-store.js";
+import { hydrateBestiaryChatCard } from "../ui/creature-cards.js";
 
 const MODULE_ID = "bestiary-journal";
 const bestiaryChatLinks = new Set();
+const bestiaryChatCards = new Set();
 
-/** Activates bestiary creature links rendered inside chat cards. */
+/** Activates bestiary creature links and per-viewer chat cards inside chat log & popouts. */
 export function registerBestiaryChatLinks() {
   Hooks.on("renderChatMessageHTML", (message, html) => {
     const flaggedUuid = message.getFlag(MODULE_ID, "creatureUuid");
+    const flaggedSectionId = message.getFlag(MODULE_ID, "sectionId") ?? null;
+
+    for (const card of html.querySelectorAll(".bestiary-chat-card")) {
+      const uuid = card.dataset.bestiaryCreatureUuid || flaggedUuid;
+      const sectionId = card.dataset.bestiarySectionId || flaggedSectionId;
+      if (!uuid) continue;
+      card.dataset.bestiaryCreatureUuid = uuid;
+      if (sectionId) card.dataset.bestiarySectionId = sectionId;
+      bestiaryChatCards.add(card);
+      hydrateBestiaryChatCard(card, { uuid, sectionId, viewer: game.user });
+    }
+
     for (const link of html.querySelectorAll("a.bestiary-creature-link")) {
       const uuid = link.dataset.bestiaryCreatureUuid || flaggedUuid;
       if (!uuid) continue;
       link.dataset.bestiaryCreatureUuid = uuid;
       bestiaryChatLinks.add(link);
       refreshBestiaryChatLink(link);
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        game.bestiaryJournal?.openCreature(uuid);
-      });
+      if (!link.dataset.bestiaryBound) {
+        link.dataset.bestiaryBound = "true";
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          game.bestiaryJournal?.openCreature(uuid);
+        });
+      }
     }
   });
 }
@@ -39,6 +56,15 @@ function refreshBestiaryChatLink(link, data) {
 
 export function refreshBestiaryChatLinks() {
   const data = getBestiaryData();
+  for (const card of bestiaryChatCards) {
+    if (!card.isConnected) {
+      bestiaryChatCards.delete(card);
+      continue;
+    }
+    const uuid = card.dataset.bestiaryCreatureUuid;
+    const sectionId = card.dataset.bestiarySectionId || null;
+    if (uuid) hydrateBestiaryChatCard(card, { uuid, sectionId, viewer: game.user });
+  }
   for (const link of bestiaryChatLinks) {
     if (!link.isConnected) {
       bestiaryChatLinks.delete(link);

@@ -4,6 +4,7 @@ import { getWorldResearchTiers } from "../foundry/creature-display.js";
 import { runCommand } from "../foundry/command-feedback.js";
 import { getPlayerUsers, localize } from "../foundry/foundry-runtime.js";
 import { describeTier } from "../foundry/research.js";
+import { postCreatureToChat } from "./creature-cards.js";
 import { showContextMenu } from "./ui-effects.js";
 
 /** The actor the bestiary knows: an unlinked token's base actor, never its synthetic copy. */
@@ -120,10 +121,15 @@ export function registerActorIntegration() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "control-icon bestiary-hud-button";
-    button.dataset.tooltip = localize("BESTIARY.Actor.Menu");
-    button.setAttribute("aria-label", localize("BESTIARY.Actor.Menu"));
+    button.dataset.tooltip = localize("BESTIARY.SendToChatParty");
+    button.setAttribute("aria-label", localize("BESTIARY.SendToChatParty"));
     button.innerHTML = `<i class="fa-solid fa-book-skull" inert></i>`;
-    button.addEventListener("click", (event) => openBestiaryMenu(event, actor));
+    button.addEventListener("click", () => {
+      const target = bestiaryActor(actor);
+      if (!target) return;
+      const sectionId = getEntryContexts(getBestiaryData(), target.uuid)[0]?.section.id ?? null;
+      postCreatureToChat({ uuid: target.uuid, sectionId, viewer: game.user });
+    });
     column.append(button);
   });
 }

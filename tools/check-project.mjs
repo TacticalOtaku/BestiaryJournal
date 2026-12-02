@@ -33,6 +33,7 @@ function listFiles(directory, extension) {
 }
 
 const scripts = [...listFiles("scripts", ".js"), ...listFiles("tools", ".mjs"), ...listFiles("tools", ".js")];
+const srcScripts = [...listFiles("src", ".js"), ...listFiles("src", ".svelte")];
 const templates = listFiles("templates", ".hbs");
 const locales = listFiles("lang", ".json");
 
@@ -166,7 +167,7 @@ const DYNAMIC_PREFIXES = [
   "BESTIARY.Count.",
 ];
 
-for (const file of [...scripts, ...templates]) {
+for (const file of [...scripts, ...srcScripts, ...templates]) {
   const source = readFileSync(join(root, file), "utf8");
   for (const match of source.matchAll(KEY_PATTERN)) {
     // Keys assembled at runtime (`BESTIARY.Speed${key}`) cannot be checked.

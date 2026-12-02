@@ -6,20 +6,22 @@ import { buildImageView } from "../core/image-framing.js";
 import { researchSkillOptions, skillLabel } from "../foundry/research.js";
 import { localize } from "../foundry/foundry-runtime.js";
 import { suggestResearchDc, suggestResearchSkill } from "../core/research-model.js";
+import { stampTheme } from "../foundry/theme-root.js";
+import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./svelte-bridge.js";
 
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const { ApplicationV2 } = foundry.applications.api;
 
 /**
  * Per-entry settings a GM controls: which family it belongs to, how the art is
  * framed, the identification DC, and the visibility/lock flags.
  */
-export class BestiaryEntryEditor extends HandlebarsApplicationMixin(ApplicationV2) {
+export class BestiaryEntryEditor extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "bestiary-entry-editor-{id}",
     classes: ["bestiary-journal", "bestiary-app", "bestiary-entry-editor"],
     tag: "form",
-    window: { title: "BESTIARY.Entry.Title", icon: "fa-solid fa-sliders", resizable: false },
-    position: { width: 620, height: "auto" },
+    window: { title: "BESTIARY.Entry.Title", icon: "fa-solid fa-sliders", resizable: true },
+    position: { width: 720, height: "auto" },
     form: {
       handler: function (event, form, formData) {
         return this._onFormSubmit(event, form, formData);
@@ -44,10 +46,6 @@ export class BestiaryEntryEditor extends HandlebarsApplicationMixin(ApplicationV
     },
   };
 
-  static PARTS = {
-    form: { template: "modules/bestiary-journal/templates/entry-editor.hbs" },
-  };
-
   constructor(options = {}) {
     const uniqueId = options.uniqueId ?? foundry.utils.randomID(16);
     super({ ...options, uniqueId });
@@ -55,6 +53,9 @@ export class BestiaryEntryEditor extends HandlebarsApplicationMixin(ApplicationV
     this.uuid = options.uuid;
     this._draft = null;
     this._creature = null;
+    this._saving = false;
+    this._svelteMount = null;
+    this._svelteHost = null;
   }
 
   get entry() {
@@ -89,12 +90,15 @@ export class BestiaryEntryEditor extends HandlebarsApplicationMixin(ApplicationV
       ],
       imageSource: this._draft.image.source,
       isPortraitSource: this._draft.image.source === "portrait",
+      portraitSrc: this._creature?.img ?? this._draft.thumb ?? "",
+      tokenSrc: tokenSrc ?? "",
       hasToken: !!tokenSrc && tokenSrc !== this._creature?.img,
       fit: this._draft.image.fit,
       isCover: this._draft.image.fit === "cover",
       focusX: this._draft.image.focusX,
       focusY: this._draft.image.focusY,
       preview,
+      saving: Boolean(this._saving),
       dc: this._draft.research.dc ?? "",
       dcPlaceholder: suggestResearchDc(this._creature?.cr),
       // Only explicit picks are ticked; with none, the automatic skill applies
@@ -108,16 +112,84 @@ export class BestiaryEntryEditor extends HandlebarsApplicationMixin(ApplicationV
     };
   }
 
+  _renderHTML(context) {
+    return renderSvelteHTML("bestiary-entry-editor", context);
+  }
+
+  _replaceHTML(result, content) {
+    return replaceSvelteHTML(this, result, content);
+  }
+
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
+    if (this._svelteMount) return;
     // The outer form survives re-renders; bind field tracking once and preserve draft edits.
     this.element.addEventListener("change", () => this._captureForm());
   }
 
   _onRender(context, options) {
     super._onRender(context, options);
+    if (this._svelteMount) {
+      stampTheme(this.element);
+      return;
+    }
     if (context.error) return;
     this._activateFocusPicker();
+  }
+
+  _onClose(options) {
+    destroySvelteView(this);
+    return super._onClose(options);
+  }
+
+  async saveEntry({
+    familyId = "",
+    imageSource = "portrait",
+    fit = "cover",
+    focusX = 50,
+    focusY = 50,
+    dc = "",
+    skills = [],
+    hidden = false,
+    locked = false,
+  } = {}) {
+    if (this._saving) return;
+    const wasLocked = !!this.entry?.locked;
+    const wantsLocked = !!locked;
+    const fx = Number(focusX);
+    const fy = Number(focusY);
+    const patch = {
+      familyId: familyId || null,
+      hidden: !!hidden,
+      image: {
+        source: imageSource === "token" ? "token" : "portrait",
+        fit: fit === "cover" ? "cover" : "contain",
+        focusX: Math.max(0, Math.min(100, Math.round(Number.isFinite(fx) ? fx : 50))),
+        focusY: Math.max(0, Math.min(100, Math.round(Number.isFinite(fy) ? fy : 50))),
+      },
+      research: {
+        dc: dc === "" || dc === null || dc === undefined ? null : Number(dc),
+        skills: [...skills].filter(Boolean),
+      },
+    };
+
+    this._saving = true;
+    if (this.rendered) this.render();
+    try {
+      if (wasLocked && !(await this._setLock(false))) return;
+      const result = await runCommand({
+        type: BESTIARY_COMMANDS.UPDATE_CREATURE_ENTRY,
+        sectionId: this.sectionId,
+        uuid: this.uuid,
+        patch,
+      });
+      if (wantsLocked) await this._setLock(true);
+      if (result?.changed) await this.close();
+      else if (result) ui.notifications.warn(localize("BESTIARY.Lock.Blocked"));
+    } finally {
+      this._saving = false;
+      if (this.rendered && this._svelteMount) this.render();
+    }
   }
 
   _captureForm() {

@@ -1,8 +1,6 @@
 import { SHARING_WINDOWS } from "../core/bestiary-domain.js";
 import { defaultResearchTiers, normalizeResearchTiers } from "../core/research-model.js";
 import { setDebugLogging } from "../core/logger.js";
-import { ACCENTS, COVER_SIZES, DENSITIES, MOTION_LEVELS, THEMES } from "../core/theme.js";
-import { restampAll } from "./theme-root.js";
 
 const MODULE_ID = "bestiary-journal";
 
@@ -24,7 +22,7 @@ export function registerBestiarySettings({ onTierConfigChange, onRefreshCards } 
   registerWorldStores({ onTierConfigChange });
   registerWorldOptions({ onRefreshCards });
   syncEncounterRevealTierChoices();
-  registerPreferences({ onRefreshCards });
+  registerPreferences();
   registerKeybindings();
 }
 
@@ -204,7 +202,7 @@ function registerWorldOptions({ onRefreshCards }) {
  * Favorites and collapsed families follow the user across devices ("user"
  * scope). The rest is about this screen and stays per browser ("client").
  */
-function registerPreferences({ onRefreshCards } = {}) {
+function registerPreferences() {
   game.settings.register(MODULE_ID, "favoriteCreatures", {
     name: "Favorite Creatures",
     scope: "user",
@@ -247,84 +245,6 @@ function registerPreferences({ onRefreshCards } = {}) {
     config: false,
     type: String,
     default: "private",
-  });
-  // The window look follows the user (AIM keeps the same split): theme, accent and density per user, motion per
-  // device. Like AIM, they are set in the window itself (the library's look drawer), not in Foundry's settings.
-  const lookChoices = (values, prefix) =>
-    Object.fromEntries(values.map((value) => [value, `BESTIARY.Settings.${prefix}_${value}`]));
-  game.settings.register(MODULE_ID, "uiTheme", {
-    name: "BESTIARY.Settings.Theme",
-    hint: "BESTIARY.Settings.ThemeHint",
-    scope: "user",
-    config: false,
-    type: String,
-    default: "auto",
-    choices: lookChoices(THEMES, "Theme"),
-    onChange: restampAll,
-  });
-  game.settings.register(MODULE_ID, "uiAccent", {
-    name: "BESTIARY.Settings.Accent",
-    hint: "BESTIARY.Settings.AccentHint",
-    scope: "user",
-    config: false,
-    type: String,
-    default: "brass",
-    choices: lookChoices(ACCENTS, "Accent"),
-    onChange: restampAll,
-  });
-  game.settings.register(MODULE_ID, "uiMotion", {
-    name: "BESTIARY.Settings.Motion",
-    hint: "BESTIARY.Settings.MotionHint",
-    scope: "client",
-    config: false,
-    type: String,
-    default: "full",
-    choices: lookChoices(MOTION_LEVELS, "Motion"),
-    onChange: restampAll,
-  });
-  game.settings.register(MODULE_ID, "uiDensity", {
-    name: "BESTIARY.Settings.Density",
-    hint: "BESTIARY.Settings.DensityHint",
-    scope: "user",
-    config: false,
-    type: String,
-    default: "comfortable",
-    choices: lookChoices(DENSITIES, "Density"),
-    onChange: restampAll,
-  });
-  game.settings.register(MODULE_ID, "uiCoverSize", {
-    name: "BESTIARY.Settings.CoverSize",
-    hint: "BESTIARY.Settings.CoverSizeHint",
-    scope: "client",
-    config: false,
-    type: String,
-    default: "medium",
-    choices: lookChoices(COVER_SIZES, "CoverSize"),
-    onChange: restampAll,
-  });
-  game.settings.register(MODULE_ID, "guideSeen", {
-    name: "Guide Seen",
-    scope: "user",
-    config: false,
-    type: Boolean,
-    default: false,
-  });
-  game.settings.register(MODULE_ID, "dismissedTipBanner", {
-    name: "Dismissed Library Tip Banner",
-    scope: "user",
-    config: false,
-    type: Boolean,
-    default: false,
-    onChange: () => onRefreshCards?.(),
-  });
-  game.settings.register(MODULE_ID, "showOnboardingHints", {
-    name: "BESTIARY.Settings.OnboardingHints",
-    hint: "BESTIARY.Settings.OnboardingHintsHint",
-    scope: "user",
-    config: true,
-    type: Boolean,
-    default: true,
-    onChange: () => onRefreshCards?.(),
   });
   game.settings.register(MODULE_ID, "debug", {
     name: "BESTIARY.Settings.Debug",

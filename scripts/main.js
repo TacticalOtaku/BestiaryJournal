@@ -1,15 +1,11 @@
 import { BestiaryCreatureView } from "./ui/creature-view.js";
-import { BestiaryGuideApp } from "./ui/guide-app.js";
-import { BestiarySectionView } from "./ui/section-view.js";
 import { BestiaryTierSettings } from "./ui/tier-settings.js";
 import { handleBestiaryStoreSocket, isAuthorityGm } from "./foundry/bestiary-store.js";
 import { runMigrations } from "./foundry/migrations.js";
 import { registerSharingClock } from "./foundry/sharing-window.js";
 import { registerEncounterReveal } from "./foundry/encounter.js";
 import { migrateClientPreferencesToUser } from "./foundry/client-preferences.js";
-import { splitDisplayName } from "./core/display-names.js";
 import { SILHOUETTE_PLACEHOLDER } from "./core/image-framing.js";
-import { formatCount } from "./foundry/foundry-runtime.js";
 import { registerThemeRoot } from "./foundry/theme-root.js";
 import { announceKnowledge, startKnowledgeWatch } from "./foundry/knowledge-watch.js";
 import { registerBestiarySettings } from "./foundry/settings.js";
@@ -30,7 +26,6 @@ Hooks.once("init", () => {
     onRefreshCards: () => scheduleBestiaryRefresh({ changed: { settings: true } }),
   });
   registerMenus();
-  registerHandlebarsHelpers();
   registerThemeRoot();
   registerActorIntegration();
   registerBestiaryChatLinks();
@@ -48,14 +43,6 @@ function registerMenus() {
     type: BestiarySettingsLauncher,
     restricted: false,
   });
-  game.settings.registerMenu(MODULE_ID, "guideMenu", {
-    name: "BESTIARY.Settings.GuideMenu",
-    label: "BESTIARY.Settings.GuideMenuLabel",
-    hint: "BESTIARY.Settings.GuideMenuHint",
-    icon: "fa-solid fa-compass",
-    type: BestiaryGuideLauncher,
-    restricted: false,
-  });
   game.settings.registerMenu(MODULE_ID, "tierSettingsMenu", {
     name: "BESTIARY.Settings.TierMenu",
     label: "BESTIARY.Settings.TierMenuLabel",
@@ -64,20 +51,6 @@ function registerMenus() {
     type: BestiaryTierSettings,
     restricted: true,
   });
-}
-
-function registerHandlebarsHelpers() {
-  Handlebars.registerHelper("bjEq", (a, b) => a === b);
-  Handlebars.registerHelper("bjNe", (a, b) => a !== b);
-  Handlebars.registerHelper("bjNot", (value) => !value);
-  Handlebars.registerHelper("bjGt", (a, b) => Number(a) > Number(b));
-  Handlebars.registerHelper("bjAnd", (...args) => args.slice(0, -1).every(Boolean));
-  Handlebars.registerHelper("bjOr", (...args) => args.slice(0, -1).some(Boolean));
-  Handlebars.registerHelper("bjIncludes", (list, value) => Array.isArray(list) && list.includes(value));
-  Handlebars.registerHelper("bjConcat", (...args) => args.slice(0, -1).join(""));
-  Handlebars.registerHelper("bjNameParts", splitDisplayName);
-  Handlebars.registerHelper("bjFormat", (key, options) => game.i18n.format(key, options?.hash ?? {}));
-  Handlebars.registerHelper("bjCount", (key, count) => formatCount(key, count));
 }
 
 Hooks.once("ready", async () => {
@@ -134,9 +107,6 @@ function refreshBestiaryViews(payload) {
   if (payload.changed?.knowledge) announceKnowledge();
   const main = game.bestiaryJournal?.mainApp;
   if (main?.rendered) main.refreshFromExternalUpdate(payload);
-  for (const app of BestiarySectionView._instances) {
-    if (app.rendered) app.refreshFromExternalUpdate(payload);
-  }
   for (const app of BestiaryCreatureView._instances) {
     if (app.rendered) app.refreshFromExternalUpdate(payload);
   }
@@ -180,25 +150,6 @@ class BestiarySettingsLauncher extends ApplicationV2 {
   /** The settings button always brings the bestiary up, never closes it. */
   render() {
     game.bestiaryJournal?.open();
-    return this;
-  }
-}
-
-/** Opens the Bestiary Guide window from the module settings menu. */
-class BestiaryGuideLauncher extends ApplicationV2 {
-  static DEFAULT_OPTIONS = {
-    id: "bestiary-guide-launcher",
-    window: { title: "BESTIARY.Guide.Title" },
-  };
-
-  async _renderHTML() {
-    return document.createElement("div");
-  }
-
-  _replaceHTML() {}
-
-  render() {
-    BestiaryGuideApp.open({ tab: "quickstart" });
     return this;
   }
 }

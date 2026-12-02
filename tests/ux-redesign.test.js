@@ -131,7 +131,6 @@ setupGame({
 const { BestiaryKnowledgeBoard } = await import("../scripts/ui/knowledge-board.js");
 const { BestiaryApp } = await import("../scripts/ui/bestiary-app.js");
 const { BestiaryCreatureView } = await import("../scripts/ui/creature-view.js");
-const { BestiaryGuideApp } = await import("../scripts/ui/guide-app.js");
 const { createApi } = await import("../scripts/ui/api.js");
 const { CollectionWorkspaceController } = await import("../scripts/ui/collection-workspace.js");
 const { buildFamilyGroups } = await import("../scripts/ui/section-model.js");
@@ -241,37 +240,32 @@ test("BestiaryApp switches to collection workspace in-place without closing and 
   assert.equal(fallbackContext.isOverview, true);
 });
 
-test("UX redesign invariants hold across templates, the core placeholder, and CSS rules", () => {
+test("UX redesign invariants hold across Svelte views, remaining templates, the core placeholder, and CSS rules", () => {
   assert.equal(SILHOUETTE_PLACEHOLDER, "icons/svg/mystery-man.svg");
 
-  for (const templatePath of ["templates/bestiary-main.hbs", "templates/section-view.hbs"]) {
-    const html = readFileSync(join(process.cwd(), templatePath), "utf8");
-    assert.doesNotMatch(html, /library-brand|library-top-actions|library-creature-actions|is-color-/);
-    assert.match(html, /collection-families-view/);
-    assert.match(html, /family-header-bg/);
-    assert.match(html, /family-cover-frame/);
-    assert.match(html, /creature-card-quick/);
+  const svelteViews = [
+    "src/ui/home/CollectionsHomeView.svelte",
+    "src/ui/collection/CollectionDetailView.svelte",
+    "src/ui/creature/CreatureSheetView.svelte",
+    "src/ui/editors/BulkImportView.svelte",
+    "src/ui/editors/BulkResearchView.svelte",
+    "src/ui/editors/EntryEditorView.svelte",
+    "src/ui/editors/KnowledgeBoardView.svelte",
+    "src/ui/editors/TierSettingsView.svelte",
+  ];
+  for (const viewPath of svelteViews) {
+    const source = readFileSync(join(process.cwd(), viewPath), "utf8");
+    assert.doesNotMatch(source, /library-brand|library-top-actions|library-creature-actions|is-color-/);
+    assert.doesNotMatch(source, /@media\s*\(max-width:/, `Legacy viewport media query in ${viewPath}`);
   }
 
-  const creatureHtml = readFileSync(join(process.cwd(), "templates/creature-view.hbs"), "utf8");
-  assert.match(creatureHtml, /creature-vitals-strip/);
-  assert.match(creatureHtml, /creature-traits-ledger/);
-  assert.match(creatureHtml, /ability-meta/);
-  assert.doesNotMatch(creatureHtml, /creature-key-stats|creature-info-grid/);
-
   const frameCss = readFileSync(join(process.cwd(), "styles/frame.css"), "utf8");
-  assert.match(frameCss, /\.bestiary-art\.is-art-bound > img:not\(\[src\]\)\s*\{[^}]*visibility:\s*hidden/);
+  assert.match(frameCss, /\.bestiary-app\s*>\s*\.window-resize-handle/);
   assert.match(frameCss, /\.bestiary-app:is\(\.minimized,\s*\.minimizing\)/);
-
-  const libraryCss = readFileSync(join(process.cwd(), "styles/library.css"), "utf8");
-  assert.match(libraryCss, /\.library-collection-nav:has\(\.library-nav-item\)/);
-  assert.match(
-    libraryCss,
-    /\.library-scroll\.is-searching[\s\S]*?:not\(\.library-search-results,\s*\.library-creature-results,\s*\.library-notes-feed\)/,
-  );
+  assert.doesNotMatch(frameCss, /bestiary-art-glint|\.bestiary-(?:frame|art)[^{]*::after/);
 
   const templateFiles = readdirSync(join(process.cwd(), "templates")).filter((name) => name.endsWith(".hbs"));
-  assert.equal(templateFiles.length >= 9, true);
+  assert.deepEqual(templateFiles, ["tile-editor.hbs"]);
   for (const name of templateFiles) {
     const html = readFileSync(join(process.cwd(), "templates", name), "utf8");
     assert.doesNotMatch(
@@ -281,24 +275,9 @@ test("UX redesign invariants hold across templates, the core placeholder, and CS
     );
   }
 
-  assert.match(creatureHtml, /is-previewing/);
-  assert.match(creatureHtml, /btn-primary-soft/);
-  assert.match(creatureHtml, /rail-inline-button is-danger/);
-
-  const frameCssNew = readFileSync(join(process.cwd(), "styles/frame.css"), "utf8");
-  assert.match(frameCssNew, /\.toolbar-search/);
-  assert.match(frameCssNew, /\.window-kicker/);
-  assert.match(frameCssNew, /\.inline-tip/);
-  assert.doesNotMatch(frameCssNew, /bestiary-art-glint|\.bestiary-(?:frame|art)[^{]*::after/);
-
-  const creatureCss = readFileSync(join(process.cwd(), "styles/creature.css"), "utf8");
-  assert.doesNotMatch(creatureCss, /container:\s*bestiary-card/);
-  assert.match(creatureCss, /container:\s*bestiary-sheet \/ size/);
-  for (const cssFile of ["library.css", "collection.css", "creature.css", "board.css", "editors.css"]) {
-    const css = readFileSync(join(process.cwd(), "styles", cssFile), "utf8");
-    assert.match(css, /@container bestiary-window/, `Missing container query in ${cssFile}`);
-    assert.doesNotMatch(css, /@media\s*\(max-width:/, `Legacy viewport media query in ${cssFile}`);
-  }
+  const editorsCss = readFileSync(join(process.cwd(), "styles/editors.css"), "utf8");
+  assert.match(editorsCss, /@container bestiary-window/, "Missing container query in editors.css");
+  assert.doesNotMatch(editorsCss, /@media\s*\(max-width:/, "Legacy viewport media query in editors.css");
 });
 
 function createClassList(initial = []) {
@@ -490,26 +469,15 @@ test("BestiaryApp._applySearch matches mixed-case text and toggles notes empty s
   assert.equal(notesFeed.classList.contains("is-empty"), true);
 });
 
-test("Minimize CSS guards, narrow dock rules, and viewport ceilings hold across styles", () => {
+test("Minimize CSS guards and viewport ceilings hold across styles", () => {
   const frameCss = readFileSync(join(process.cwd(), "styles/frame.css"), "utf8");
   assert.match(frameCss, /\.bestiary-app\.minimized\s*>\s*\.window-content/);
   assert.match(frameCss, /max-height:\s*calc\(100dvh - 16px\)/);
-
-  const libraryCss = readFileSync(join(process.cwd(), "styles/library.css"), "utf8");
-  assert.match(libraryCss, /\.library-sidebar-footer[\s\S]*?display:\s*flex/);
-  assert.match(libraryCss, /\.library-create-button[\s\S]*?width:\s*auto/);
-  assert.match(libraryCss, /\.library-collection-nav:empty/);
-
-  const creatureCss = readFileSync(join(process.cwd(), "styles/creature.css"), "utf8");
-  assert.match(
-    creatureCss,
-    /\.creature-vitals-strip[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
-  );
 });
 
 test("Window openers maximize minimized instances and switch creature rail tab cleanly", () => {
   setupGame();
-  const calls = { maxBoard: 0, maxGuide: 0, maxMain: 0, maxCreature: 0, frontCreature: 0, renderCreature: 0 };
+  const calls = { maxBoard: 0, maxMain: 0, maxCreature: 0, frontCreature: 0, renderCreature: 0 };
 
   const fakeBoard = {
     _scope: "forest",
@@ -521,25 +489,12 @@ test("Window openers maximize minimized instances and switch creature rail tab c
     },
     bringToFront: () => {},
   };
-  const fakeGuide = {
-    minimized: true,
-    setTab: () => {},
-    maximize: () => {
-      fakeGuide.minimized = false;
-      calls.maxGuide += 1;
-    },
-    bringToFront: () => {},
-  };
   foundry.applications.instances.set(BestiaryKnowledgeBoard.DEFAULT_OPTIONS.id, fakeBoard);
-  foundry.applications.instances.set(BestiaryGuideApp.DEFAULT_OPTIONS.id, fakeGuide);
 
   BestiaryKnowledgeBoard.open("forest");
-  BestiaryGuideApp.open({ tab: "research" });
   assert.equal(calls.maxBoard, 1);
-  assert.equal(calls.maxGuide, 1);
 
   foundry.applications.instances.delete(BestiaryKnowledgeBoard.DEFAULT_OPTIONS.id);
-  foundry.applications.instances.delete(BestiaryGuideApp.DEFAULT_OPTIONS.id);
 
   const api = createApi();
   let closed = 0;

@@ -6,9 +6,10 @@ import { runCommand } from "../foundry/command-feedback.js";
 import { getCreatureDataMany } from "../foundry/creature-cache.js";
 import { confirmDialog, formatCount, getPlayerUsers, localize } from "../foundry/foundry-runtime.js";
 import { describeTier } from "../foundry/research.js";
-import { playApplicationEntrance } from "./ui-effects.js";
+import { stampTheme } from "../foundry/theme-root.js";
+import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./svelte-bridge.js";
 
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const { ApplicationV2 } = foundry.applications.api;
 const ALL = "";
 const UNGROUPED = "__ungrouped__";
 
@@ -17,7 +18,7 @@ const UNGROUPED = "__ungrouped__";
  * quick-set column, and one column per player. Supports search, family filter,
  * and checkbox multi-select for batch updates.
  */
-export class BestiaryKnowledgeBoard extends HandlebarsApplicationMixin(ApplicationV2) {
+export class BestiaryKnowledgeBoard extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "bestiary-knowledge-board",
     classes: ["bestiary-journal", "bestiary-app", "bestiary-knowledge-board"],
@@ -44,19 +45,14 @@ export class BestiaryKnowledgeBoard extends HandlebarsApplicationMixin(Applicati
     },
   };
 
-  static PARTS = {
-    main: {
-      template: "modules/bestiary-journal/templates/knowledge-board.hbs",
-      scrollable: [".knowledge-board-table"],
-    },
-  };
-
   constructor(options = {}) {
     super(options);
     this._scope = options.sectionId ?? ALL;
     this._family = ALL;
     this._searchQuery = "";
     this._selectedUuids = new Set();
+    this._svelteMount = null;
+    this._svelteHost = null;
   }
 
   /** Opens the board, or brings it forward on the given collection. */
@@ -138,6 +134,7 @@ export class BestiaryKnowledgeBoard extends HandlebarsApplicationMixin(Applicati
           partyKey: uniformDef?.key ?? "unknown",
           partyColor: uniformDef ? (uniformDef.color ?? uniformDef.key) : "",
           partyIsMixed: uniform === null,
+          partyTier: uniform === null ? "" : String(uniform),
           partyOptions: [
             { value: "", label: localize("BESTIARY.Board.Mixed"), selected: uniform === null },
             ...tierChoice(uniform),
@@ -149,6 +146,7 @@ export class BestiaryKnowledgeBoard extends HandlebarsApplicationMixin(Applicati
               userId: user.id,
               key: definition.key,
               color: definition.color ?? definition.key,
+              tier: String(tier),
               options: tierChoice(tier),
             };
           }),
@@ -164,9 +162,15 @@ export class BestiaryKnowledgeBoard extends HandlebarsApplicationMixin(Applicati
 
     const selectedCount = this._selectedUuids.size;
     const unlockedCount = validUnlocked.size;
+    const activeSection = this._scope ? (sections[0] ?? null) : null;
     return {
       players,
       rows,
+      scopeId: this._scope,
+      familyId: this._family,
+      sectionName: activeSection?.name ?? "",
+      sectionImg: activeSection?.image ?? activeSection?.img ?? "",
+      searchQuery: this._searchQuery,
       hasFamilies: families.length > 0,
       families: [
         { id: ALL, label: localize("BESTIARY.Board.AllFamilies"), selected: !this._family },
@@ -202,8 +206,98 @@ export class BestiaryKnowledgeBoard extends HandlebarsApplicationMixin(Applicati
     };
   }
 
+  _renderHTML(context) {
+    return renderSvelteHTML("bestiary-knowledge-board", context);
+  }
+
+  _replaceHTML(result, content) {
+    return replaceSvelteHTML(this, result, content);
+  }
+
+  _onClose(options) {
+    destroySvelteView(this);
+    return super._onClose(options);
+  }
+
+  setScope(scopeId) {
+    this._scope = scopeId ?? ALL;
+    this._family = ALL;
+    this._selectedUuids.clear();
+    if (this.rendered) this.render();
+  }
+
+  setFamily(familyId) {
+    this._family = familyId ?? ALL;
+    this._selectedUuids.clear();
+    if (this.rendered) this.render();
+  }
+
+  setPartyTier(uuid, tier) {
+    if (tier === "" || tier === null || tier === undefined) return;
+    const userIds = getPlayerUsers().map((user) => user.id);
+    if (!userIds.length) return;
+    return runCommand(
+      {
+        type: BESTIARY_COMMANDS.SET_KNOWLEDGE,
+        uuids: [uuid],
+        userIds,
+        tier: Number(tier),
+        source: "gm",
+        grantedBy: game.user.id,
+      },
+      { unchanged: "BESTIARY.Lock.Blocked" },
+    );
+  }
+
+  setPlayerTier(uuid, userId, tier) {
+    if (!userId || tier === "" || tier === null || tier === undefined) return;
+    return runCommand(
+      {
+        type: BESTIARY_COMMANDS.SET_KNOWLEDGE,
+        uuids: [uuid],
+        userIds: [userId],
+        tier: Number(tier),
+        source: "gm",
+      },
+      { unchanged: "BESTIARY.Lock.Blocked" },
+    );
+  }
+
+  async applyBulk({ uuids = [], tier, userId = "", confirm = false } = {}) {
+    const userIds = userId ? [userId] : getPlayerUsers().map((user) => user.id);
+    if (!uuids.length || !userIds.length) return false;
+    const numericTier = Number(tier);
+    if (confirm) {
+      const tierLabel = describeTier(numericTier).label;
+      const confirmed = await confirmDialog({
+        title: localize("BESTIARY.Board.Apply"),
+        yesLabel: localize("BESTIARY.Board.Apply"),
+        content: `<p>${foundry.utils.escapeHTML(
+          game.i18n.format("BESTIARY.Board.ConfirmBulk", {
+            creatures: formatCount("BESTIARY.Count.Creatures", uuids.length),
+            tier: tierLabel,
+          }),
+        )}</p>`,
+      });
+      if (!confirmed) return false;
+    }
+    await runCommand({
+      type: BESTIARY_COMMANDS.SET_KNOWLEDGE,
+      uuids,
+      userIds,
+      tier: numericTier,
+      source: "gm",
+      grantedBy: game.user.id,
+    });
+    return true;
+  }
+
   _onRender(context, options) {
     super._onRender(context, options);
+    if (this._svelteMount) {
+      stampTheme(this.element);
+      return;
+    }
     this.element.querySelector(".board-scope")?.addEventListener("change", (event) => {
       this._scope = event.currentTarget.value;
       this._family = ALL;
@@ -287,7 +381,6 @@ export class BestiaryKnowledgeBoard extends HandlebarsApplicationMixin(Applicati
     }
 
     this._applySearchFilter();
-    playApplicationEntrance(this, ".knowledge-board-shell");
   }
 
   _visibleUnlockedUuids() {

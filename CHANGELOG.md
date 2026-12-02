@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.8.0
+
+Модуль развивается уже долгое время, и я чувствовал, что он оброс слишком большим количеством меню, подменю, слоев, дублирующего функционала и кнопок, которые усложняют его использование. В релизе 7.0 я попытался решить эту проблему, но тогда подход был не настолько глубоким, и я лишь уменьшил визуальный шум, как мне кажется. Поэтому это заняло некоторое время, и я собрал новый релиз, довольно крупный. Здесь есть немного нового минорного функционала, но в основном он был направлен на обновление UI, UX и в целом пользовательского опыта с точки зрения удобства работы с модулем: нет повторяющихся меню, нет каких-то меню, которые не должны быть доступны игрокам, например. Поэтому я надеюсь, что это станет удобнее. Ну и плюс я провел некоторую работу по оптимизации. Составляйте Issue по специальным шаблонам если есть запрос на новый функционал или баги текущего.
+
+### Added
+
+- **Svelte 5 + GSAP Interface Architecture**: Rebuilt all core windows — Collections Home, Collection Detail, Creature Sheet, Bulk Import, Party Knowledge Board, Bulk Research Config, Entry Settings, and Research Tiers — on Svelte 5, Vite 8, and GSAP 3 with smooth in-window view transitions, cover-adapted ambient header glow, custom dropdown selects, and `/` keyboard search shortcuts across keyboard layouts.
+- **Drag-and-Drop Collection Reordering**: GMs can now drag and drop collections directly on the home screen to arrange their display order.
+- **Fullscreen Artwork Lightbox**: Clicking a revealed creature portrait on the Creature Sheet opens a fullscreen lightbox preview.
+- **Per-Viewer Dynamic Chat Cards**: Creature cards posted to chat are now rendered individually for each connected user based on their own knowledge tier (hiding spoilers in both card content and message speaker metadata, and updating live when knowledge changes).
+
+### Changed
+
+- **Streamlined Obsidian & Warm Parchment Design**: Unified all windows and chat cards under a clean Obsidian (dark) and Warm Parchment (light) visual language that automatically follows Foundry VTT's interface color scheme, removing redundant chrome, nested menus, and player-irrelevant controls.
+- **Collection-First Navigation & Artbook Creature Sheet**: Replaced the multi-pane sidebar workspace with a two-level collection-first flow (Collections Home → Collection Detail) and a two-column artbook Creature Sheet with a single clean tier badge and tabbed dossier rail.
+- **One-Click Token HUD Chat Action**: Simplified the Token HUD button to immediately send the creature's bestiary card to chat instead of opening a nested submenu (the **Bestiary…** menu remains in the Actor Directory and NPC sheet `⋮` menu).
+- **Unified Editor Windows**: Reworked Bulk Import, Party Knowledge, Bulk Research Config, Entry Settings (with accurate `4:3` tile framing preview and instant fit toggles), and Research Tiers into a consistent layout with neutral scrollbars and clearer actions.
+
+### Fixed
+
+- **Uniform Unknown Creature Silhouettes**: Ensured unstudied creature placeholders (`mystery-man.svg`) ignore GM framing overrides (`cover`/focal point) and render at a consistent size across all creature cards.
+- **Entry Settings Preview & Framing Parity**: Normalized default `"auto"` image fit to `"contain"` and matched the Entry Settings preview stage (`4:3`) to actual collection tile rendering.
+- **Bulk Import Search & Shortcuts**: Fixed duplicate clear buttons inside the search input and made the `/` search shortcut work reliably in both English and Russian keyboard layouts.
+- **Phantom Header Artifacts & Scrollbar Styling**: Removed stray badge numbers above editor window titles and replaced default Foundry red scrollbars with subtle theme-matched scrollbars across all bestiary windows.
+
+### Removed
+
+- **Legacy Handlebars Templates & Guide Window**: Removed the standalone **Guide & Features** window, onboarding hints setting, `BestiarySectionView` wrapper, and 8 obsolete `.hbs` templates, along with dead `HandlebarsApplicationMixin` boilerplate and unused localization keys.
+- **Redundant Appearance & Action Controls**: Removed the manual Look drawer (theme/accent/density/cover-size overrides) in favor of Foundry's native theme scheme, and removed duplicate "View creature" context menu items where clicking the card already opens it.
+
+### Validation
+
+- 210 automated unit tests pass, together with Vite production build, ESLint (`0` errors/warnings), project/manifest/locale validation, and release archive packaging.
+
 ## 0.7.2
 
 ### Changed
