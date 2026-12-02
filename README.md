@@ -36,9 +36,10 @@ https://github.com/TacticalOtaku/BestiaryJournal/releases/latest/download/module
 
 ## Screenshots
 
-![Bestiary Journal creature card with research tiers and per-section reveal controls](docs/screenshots/creature-card.png)
-![Bestiary Journal creature library grid with collections sidebar and knowledge counts](docs/screenshots/library-creatures.png)
-![Bestiary Journal creature card in warm Parchment light theme](docs/screenshots/creature-parchment.png)
+![Bestiary Journal Collections Home with cover artwork and progress bars](docs/screenshots/collections-home.jpg)
+![Bestiary Journal Collection Detail view with families, creature grid, search, and ambient cover glow](docs/screenshots/collection-detail.jpg)
+![Bestiary Journal two-column artbook Creature Sheet with statblock and reveal controls](docs/screenshots/creature-sheet.jpg)
+![Bestiary Journal per-viewer creature card posted to Foundry VTT chat](docs/screenshots/chat-card.png)
 
 ---
 

@@ -56,18 +56,23 @@
   "media": [
     {
       "type": "cover",
-      "url": "https://raw.githubusercontent.com/TacticalOtaku/BestiaryJournal/main/docs/screenshots/creature-card.png",
-      "caption": "Detailed creature card with research tiers, statblock, and per-section reveal controls"
+      "url": "https://raw.githubusercontent.com/TacticalOtaku/BestiaryJournal/main/docs/screenshots/creature-sheet.jpg",
+      "caption": "Two-column artbook creature card with research tiers, statblock, and per-section reveal controls"
     },
     {
       "type": "screenshot",
-      "url": "https://raw.githubusercontent.com/TacticalOtaku/BestiaryJournal/main/docs/screenshots/library-creatures.png",
-      "caption": "Bestiary creature library with search, collections sidebar, and knowledge badges"
+      "url": "https://raw.githubusercontent.com/TacticalOtaku/BestiaryJournal/main/docs/screenshots/collections-home.jpg",
+      "caption": "Collections Home grid with cover artwork and knowledge progress"
     },
     {
       "type": "screenshot",
-      "url": "https://raw.githubusercontent.com/TacticalOtaku/BestiaryJournal/main/docs/screenshots/creature-parchment.png",
-      "caption": "Warm Parchment light theme on a creature entry card"
+      "url": "https://raw.githubusercontent.com/TacticalOtaku/BestiaryJournal/main/docs/screenshots/collection-detail.jpg",
+      "caption": "Collection Detail view with families, creature cards, search, and ambient header glow"
+    },
+    {
+      "type": "screenshot",
+      "url": "https://raw.githubusercontent.com/TacticalOtaku/BestiaryJournal/main/docs/screenshots/chat-card.png",
+      "caption": "Per-viewer dynamic creature card in Foundry VTT chat"
     }
   ]
 }

@@ -36,9 +36,10 @@ https://github.com/TacticalOtaku/BestiaryJournal/releases/latest/download/module
 
 ## Скриншоты
 
-![Карточка существа со ступенями знания и настройкой доступа по секциям](docs/screenshots/creature-card.png)
-![Библиотека существ с коллекциями, поиском и индикаторами знания](docs/screenshots/library-creatures.png)
-![Карточка существа в светлой теме Parchment](docs/screenshots/creature-parchment.png)
+![Главный экран коллекций Bestiary Journal с обложками и прогрессом изучения](docs/screenshots/collections-home.jpg)
+![Экран коллекции с семействами, сеткой существ, поиском и адаптивным свечением обложки](docs/screenshots/collection-detail.jpg)
+![Двухколоночная карточка существа с артбук-оформлением, статблоком и настройкой доступа](docs/screenshots/creature-sheet.jpg)
+![Карточка существа, отправленная в чат Foundry VTT с учётом знаний каждого игрока](docs/screenshots/chat-card.png)
 
 ---
 
