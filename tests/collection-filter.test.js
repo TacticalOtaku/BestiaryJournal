@@ -61,3 +61,20 @@ test("unknown names and CRs sort last in either direction", () => {
   assert.deepEqual(names("cr-asc"), ["Zombie", "Adult Dragon", ""]);
   assert.deepEqual(names("cr-desc"), ["Adult Dragon", "Zombie", ""]);
 });
+
+test("masked unknown creatures sort after known creatures including V-Z names, and CR 0 precedes unknown CR", () => {
+  const cards = [
+    { name: "Unknown creature", sortName: "", knowsName: false, cr: "", progressTier: 0 },
+    { name: "Wolf", sortName: "Wolf", knowsName: true, cr: 0.25, progressTier: 1 },
+    { name: "Frog", sortName: "Frog", knowsName: true, cr: 0, progressTier: 1 },
+    { name: "Badger", sortName: "Badger", knowsName: true, cr: "", progressTier: 0 },
+  ];
+  const names = (mode) =>
+    [...cards].sort((a, b) => compareCollectionCards(a, b, mode)).map((item) => item.name);
+
+  assert.deepEqual(names("name-asc"), ["Badger", "Frog", "Wolf", "Unknown creature"]);
+  assert.deepEqual(names("name-desc"), ["Wolf", "Frog", "Badger", "Unknown creature"]);
+  assert.deepEqual(names("cr-asc"), ["Frog", "Wolf", "Badger", "Unknown creature"]);
+  assert.deepEqual(names("cr-desc"), ["Wolf", "Frog", "Badger", "Unknown creature"]);
+  assert.deepEqual(names("progress-desc"), ["Frog", "Wolf", "Badger", "Unknown creature"]);
+});

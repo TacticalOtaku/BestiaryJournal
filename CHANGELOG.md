@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.2
+
+### Fixed
+
+- **Unknown Creature Sorting in Collections**: Fixed collection creature lists sorting masked `"Unknown creature"` entries alphabetically by the localized placeholder (placing known creatures starting with `V–Z`, such as `Wolf`, after unknown entries), and fixed `CR 0` creatures mixing with unknown-CR entries during CR sorting. Unknown names and unknown CRs now sort after known entries across all collection sort modes (`name-asc`, `name-desc`, `cr-asc`, `cr-desc`, and `progress-desc`), resolving [#11](https://github.com/TacticalOtaku/BestiaryJournal/issues/11).
+- **Consistent Knowledge Tracker Alignment on Creature Cards**: Anchored the `.bj-creature-tier` badge to the bottom of `.bj-creature-body` so the progress indicator stays aligned across every card in a row regardless of name length, while removing line clamping on `.bj-creature-name` so long creature names wrap without truncation.
+
+### Validation
+
+- 211 automated unit tests pass, together with Vite production build, ESLint (`0` errors/warnings), project/manifest/locale validation, and release archive packaging.
+
 ## 0.8.1
 
 ### Changed

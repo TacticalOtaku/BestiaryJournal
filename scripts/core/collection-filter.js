@@ -36,13 +36,29 @@ export function activeFilterCount(state) {
   );
 }
 
-/** `sortMode`: name-asc (default), name-desc, cr-asc, cr-desc. Unnamed and unrated creatures always sort after the ones the viewer knows. */
+function sortNameOf(card) {
+  if (card?.knowsName === false) return "";
+  return card?.sortName ?? card?.name ?? "";
+}
+
+function hasKnownCr(card) {
+  return card?.cr !== "" && card?.cr !== null && card?.cr !== undefined && Number.isFinite(Number(card.cr));
+}
+
+/** `sortMode`: name-asc (default), name-desc, cr-asc, cr-desc, progress-desc. Unnamed and unrated creatures always sort after the ones the viewer knows. */
 export function compareCollectionCards(a, b, sortMode) {
-  const byName = (direction) => !a.name - !b.name || direction * a.name.localeCompare(b.name);
+  const nameA = sortNameOf(a);
+  const nameB = sortNameOf(b);
+  const byName = (direction) => !nameA - !nameB || direction * nameA.localeCompare(nameB);
+  const hasCrA = hasKnownCr(a);
+  const hasCrB = hasKnownCr(b);
   const byCr = (direction) =>
-    (a.cr === "") - (b.cr === "") || direction * (Number(a.cr) - Number(b.cr)) || byName(1);
+    !hasCrA - !hasCrB || (hasCrA ? direction * (Number(a.cr) - Number(b.cr)) : 0) || byName(1);
   if (sortMode === "name-desc") return byName(-1);
   if (sortMode === "cr-asc") return byCr(1);
   if (sortMode === "cr-desc") return byCr(-1);
+  if (sortMode === "progress-desc") {
+    return (Number(b?.progressTier) || 0) - (Number(a?.progressTier) || 0) || byName(1);
+  }
   return byName(1);
 }

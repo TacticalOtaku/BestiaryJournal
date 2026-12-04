@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import gsap from "gsap";
+  import { compareCollectionCards } from "../../../scripts/core/collection-filter.js";
   import { splitDisplayName } from "../../../scripts/core/display-names.js";
   import { UNIDENTIFIED_ID } from "../../../scripts/ui/creature-rows.js";
   import { formatCount, localize } from "../../../scripts/foundry/foundry-runtime.js";
@@ -110,19 +111,7 @@
       return true;
     });
 
-    return filtered.toSorted((a, b) => {
-      if (sortMode === "name-desc") return b.name.localeCompare(a.name);
-      if (sortMode === "cr-desc") {
-        return (Number(b.cr) || -1) - (Number(a.cr) || -1) || a.name.localeCompare(b.name);
-      }
-      if (sortMode === "cr-asc") {
-        return (Number(a.cr) || 999) - (Number(b.cr) || 999) || a.name.localeCompare(b.name);
-      }
-      if (sortMode === "progress-desc") {
-        return (Number(b.progressTier) || 0) - (Number(a.progressTier) || 0) || a.name.localeCompare(b.name);
-      }
-      return a.name.localeCompare(b.name);
-    });
+    return filtered.toSorted((a, b) => compareCollectionCards(a, b, sortMode));
   }
 
   const filteredFamilies = $derived.by(() => {
@@ -1709,8 +1698,10 @@
   }
 
   .bj-creature-hitarea {
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     width: 100%;
     height: 100%;
     margin: 0;
@@ -1730,6 +1721,7 @@
 
   .bj-creature-thumb {
     position: relative;
+    flex: 0 0 auto;
     display: block;
     width: 100%;
     aspect-ratio: 4 / 3;
@@ -1785,21 +1777,20 @@
   }
 
   .bj-creature-body {
-    display: grid;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
     gap: 4px;
     padding: 12px 13px 13px;
     min-width: 0;
   }
 
   .bj-creature-name {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
     color: var(--bj-text);
     font-size: 0.88rem;
     font-weight: 600;
     line-height: 1.25;
+    overflow-wrap: break-word;
   }
 
   .bj-creature-type {
@@ -1814,7 +1805,8 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-top: 2px;
+    margin-top: auto;
+    padding-top: 2px;
     color: var(--bj-muted);
     font-size: 0.72rem;
     font-weight: 500;

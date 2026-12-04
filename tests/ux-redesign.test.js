@@ -278,6 +278,14 @@ test("UX redesign invariants hold across Svelte views, remaining templates, the 
   const editorsCss = readFileSync(join(process.cwd(), "styles/editors.css"), "utf8");
   assert.match(editorsCss, /@container bestiary-window/, "Missing container query in editors.css");
   assert.doesNotMatch(editorsCss, /@media\s*\(max-width:/, "Legacy viewport media query in editors.css");
+
+  const collectionDetail = readFileSync(
+    join(process.cwd(), "src/ui/collection/CollectionDetailView.svelte"),
+    "utf8",
+  );
+  assert.match(collectionDetail, /compareCollectionCards\(a,\s*b,\s*sortMode\)/);
+  assert.match(collectionDetail, /\.bj-creature-tier\s*\{[^}]*margin-top:\s*auto/s);
+  assert.doesNotMatch(collectionDetail, /\.bj-creature-name\s*\{[^}]*-webkit-line-clamp/s);
 });
 
 function createClassList(initial = []) {
