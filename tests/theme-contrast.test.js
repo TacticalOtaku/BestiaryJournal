@@ -24,38 +24,18 @@ const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const SURFACES = ["suite-bg", "suite-surface", "suite-raised", "suite-sunken"];
-const TEXT = [
-  "suite-text",
-  "suite-muted",
-  "suite-subtle",
-  "suite-danger",
-  "suite-positive",
-  "suite-warning",
-  "tier-unknown",
-  "tier-rumors",
-  "tier-studied",
-  "tier-mastered",
-  "tier-never",
-];
-const ACCENTS = ["acc-brass", "acc-embers", "acc-arcane", "acc-forest", "acc-frost", "acc-rose"];
+const SURFACES = ["suite-bg", "suite-surface"];
+const TEXT = ["suite-text", "suite-muted", "suite-danger"];
 
 const night = block(".bestiary-app");
 const themes = { night, parchment: { ...night, ...block('.bestiary-app[data-theme="parchment"]') } };
 
 for (const [name, tokens] of Object.entries(themes)) {
-  test(`«${name}»: text, tier and accent colours reach 4.5:1 on every surface`, () => {
-    for (const token of [...TEXT, ...ACCENTS]) {
+  test(`«${name}»: text and semantic colours reach 4.5:1 on every surface`, () => {
+    for (const token of TEXT) {
       assert.ok(tokens[token], `${name}: --${token} is not a hex colour`);
       const worst = Math.min(...SURFACES.map((surface) => contrast(tokens[token], tokens[surface])));
       assert.ok(worst >= 4.5, `${name}: --${token} ${tokens[token]} is ${worst.toFixed(2)}:1`);
-    }
-  });
-
-  test(`«${name}»: the label on an accent button reads on every accent`, () => {
-    for (const accent of ACCENTS) {
-      const ratio = contrast(tokens["suite-on-accent"], tokens[accent]);
-      assert.ok(ratio >= 4.5, `${name}: --suite-on-accent on --${accent} is ${ratio.toFixed(2)}:1`);
     }
   });
 }

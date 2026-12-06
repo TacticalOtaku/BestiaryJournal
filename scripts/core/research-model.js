@@ -83,7 +83,7 @@ export const RESEARCH_TIERS = Object.freeze([
   },
 ]);
 
-export const NEVER_TIER_DEF = Object.freeze({
+const NEVER_TIER_DEF = Object.freeze({
   value: NEVER_TIER,
   id: "never",
   key: "never",
@@ -92,9 +92,6 @@ export const NEVER_TIER_DEF = Object.freeze({
   icon: "fa-eye-slash",
   color: "never",
 });
-
-/** Selectable values in every tier picker for the built-in ladder, including the GM-only option. */
-export const TIER_CHOICES = Object.freeze([...RESEARCH_TIERS, NEVER_TIER_DEF]);
 
 export function defaultResearchTiers() {
   return RESEARCH_TIERS.map((tier) => ({ ...tier }));
@@ -355,7 +352,7 @@ export function isBlockVisible(blockKey, viewerTier, blockTiers, maxTier = MAX_R
   return clampKnownTier(viewerTier, MIN_RESEARCH_TIER, maxTier) >= required;
 }
 
-export function requiredTierForBlock(blockKey, blockTiers, maxTier = MAX_RESEARCH_TIER) {
+function requiredTierForBlock(blockKey, blockTiers, maxTier = MAX_RESEARCH_TIER) {
   const definition = BLOCK_BY_KEY.get(blockKey);
   if (!definition) return NEVER_TIER;
   return clampTier(blockTiers?.[blockKey], Math.min(definition.tier, maxTier), maxTier);
@@ -409,7 +406,7 @@ const TYPE_SKILL = {
   humanoid: "his",
 };
 
-export const STANDARD_DND5E_SKILLS = Object.freeze([
+const STANDARD_DND5E_SKILLS = Object.freeze([
   "acr",
   "ani",
   "arc",
@@ -435,7 +432,7 @@ export const RESEARCH_SKILLS = Object.freeze(["nat", "arc", "rel", "his", "inv",
 const STANDARD_SKILL_SET = new Set(STANDARD_DND5E_SKILLS);
 const RESEARCH_SKILL_SET = new Set(RESEARCH_SKILLS);
 
-export function isStandardDnd5eSkill(skillId) {
+function isStandardDnd5eSkill(skillId) {
   return STANDARD_SKILL_SET.has(skillId);
 }
 
@@ -468,7 +465,7 @@ export function suggestResearchDc(cr) {
  * or the CR-scaled DC and type-appropriate skill when the GM left them unset.
  * Pure, so the authoritative GM and every client compute the same numbers.
  */
-export function resolveResearchConfig(entry, creature, { allowedSkills = RESEARCH_SKILLS } = {}) {
+function resolveResearchConfig(entry, creature, { allowedSkills = RESEARCH_SKILLS } = {}) {
   const allowed = allowedSkills instanceof Set ? allowedSkills : new Set(allowedSkills ?? RESEARCH_SKILLS);
   const configured = entry?.research ?? {};
   const explicit = Array.isArray(configured.skills)

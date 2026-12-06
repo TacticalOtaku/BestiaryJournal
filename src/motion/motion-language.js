@@ -25,7 +25,6 @@ export const MOTION_SPEC = Object.freeze({
 });
 
 const NOOP = () => {};
-const activeDisclosures = new WeakMap();
 
 /**
  * Resolve the effective motion level (`"full" | "reduced" | "off"`) from the nearest
@@ -44,58 +43,6 @@ export function resolveMotionLevel(element) {
 export function createScopedMotion(rootEl, fn) {
   if (!rootEl || typeof fn !== "function") return NOOP;
   const ctx = gsap.context(() => fn({ gsap, spec: MOTION_SPEC, level: resolveMotionLevel(rootEl) }), rootEl);
-  return () => ctx.revert();
-}
-
-/**
- * Staggered entrance for archival collection/creature cards (compositor properties only).
- */
-export function animateArchivalCards(rootEl, selector = ".collection-card, .creature-card") {
-  if (!rootEl) return NOOP;
-  const level = resolveMotionLevel(rootEl);
-  if (level === "off") return NOOP;
-  const nodes = rootEl.querySelectorAll(selector);
-  if (!nodes.length) return NOOP;
-
-  const ctx = gsap.context(() => {
-    if (level === "reduced") {
-      gsap.fromTo(
-        nodes,
-        { opacity: 0 },
-        {
-          opacity: 1,
-          duration: MOTION_SPEC.duration.micro,
-          ease: MOTION_SPEC.easeOut,
-          clearProps: "opacity",
-          overwrite: "auto",
-        },
-      );
-      return;
-    }
-
-    gsap.fromTo(
-      nodes,
-      {
-        autoAlpha: 0,
-        y: MOTION_SPEC.travel.cardY,
-        scale: MOTION_SPEC.travel.scaleFrom,
-      },
-      {
-        autoAlpha: 1,
-        y: 0,
-        scale: 1,
-        duration: MOTION_SPEC.duration.base,
-        ease: MOTION_SPEC.easeOut,
-        stagger: {
-          amount: Math.min(nodes.length * MOTION_SPEC.stagger.step, MOTION_SPEC.stagger.maxAmount),
-          from: "start",
-        },
-        clearProps: "transform,opacity,visibility",
-        overwrite: "auto",
-      },
-    );
-  }, rootEl);
-
   return () => ctx.revert();
 }
 
@@ -139,67 +86,4 @@ export function animateViewPanel(rootEl, targetEl = rootEl) {
   }, rootEl ?? el);
 
   return () => ctx.revert();
-}
-
-/**
- * Smooth Calm × Sharp disclosure reveal/collapse using compositor properties only.
- * Toggles `.is-collapsed` synchronously when expanded or when motion is off.
- */
-export function animateDisclosureGsap(element, expanded) {
-  if (!element) return NOOP;
-  activeDisclosures.get(element)?.kill();
-
-  const level = resolveMotionLevel(element);
-  if (level === "off") {
-    element.classList.toggle("is-collapsed", !expanded);
-    return NOOP;
-  }
-
-  if (!expanded && element.classList?.contains?.("is-collapsed")) {
-    return NOOP;
-  }
-
-  const useTransform = level === "full";
-  if (expanded) {
-    element.classList.remove("is-collapsed");
-    const tween = gsap.fromTo(
-      element,
-      { opacity: 0, ...(useTransform ? { y: -4 } : {}) },
-      {
-        opacity: 1,
-        ...(useTransform ? { y: 0 } : {}),
-        duration: MOTION_SPEC.duration.view,
-        ease: MOTION_SPEC.easeOut,
-        clearProps: "transform,opacity",
-        overwrite: "auto",
-        onComplete: () => {
-          if (activeDisclosures.get(element) === tween) activeDisclosures.delete(element);
-        },
-      },
-    );
-    activeDisclosures.set(element, tween);
-    return () => {
-      if (activeDisclosures.get(element) === tween) activeDisclosures.delete(element);
-      tween.kill();
-    };
-  }
-
-  const tween = gsap.to(element, {
-    opacity: 0,
-    ...(useTransform ? { y: -4 } : {}),
-    duration: MOTION_SPEC.duration.micro,
-    ease: MOTION_SPEC.easeIn,
-    overwrite: "auto",
-    onComplete: () => {
-      if (activeDisclosures.get(element) !== tween) return;
-      element.classList.add("is-collapsed");
-      gsap.set(element, { clearProps: "transform,opacity" });
-      activeDisclosures.delete(element);
-    },
-  });
-  activeDisclosures.set(element, tween);
-  return () => {
-    if (activeDisclosures.get(element) === tween) activeDisclosures.delete(element);
-    tween.kill();
-  };
 }

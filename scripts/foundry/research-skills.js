@@ -4,7 +4,7 @@ import { getDnd5eSkillIds, skillLabel } from "../integrations/dnd5e.js";
 const MODULE_ID = "bestiary-journal";
 
 /** Whether non-standard skills registered in dnd5e may be used for research checks. */
-export function includeCustomSkillsEnabled() {
+function includeCustomSkillsEnabled() {
   return game.settings.get(MODULE_ID, "includeCustomSkills") === true;
 }
 

@@ -7,7 +7,7 @@ let CachedShareDialog = null;
  * Lazily defines the ApplicationV2 class so pure Node unit tests importing
  * `knowledge-ui.js` do not require `globalThis.foundry` at module load time.
  */
-export function getShareDialogClass() {
+function getShareDialogClass() {
   if (CachedShareDialog) return CachedShareDialog;
   const { ApplicationV2 } = foundry.applications.api;
 

@@ -45,7 +45,7 @@ export async function getCreatureDataMany(uuids) {
   );
 }
 
-export function invalidateCreature(uuid) {
+function invalidateCreature(uuid) {
   if (!uuid) return;
   cache.delete(cacheKey(uuid, false));
   cache.delete(cacheKey(uuid, true));

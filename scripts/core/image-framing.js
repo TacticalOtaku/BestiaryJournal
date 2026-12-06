@@ -10,7 +10,7 @@
 
 const SILHOUETTE_PLACEHOLDER = "icons/svg/mystery-man.svg";
 
-export function resolveCreatureImage(entry, creature) {
+function resolveCreatureImage(entry, creature) {
   const useToken = entry?.image?.source === "token";
   const portrait = creature?.img || creature?.portrait || "";
   const token = creature?.prototypeToken || portrait;

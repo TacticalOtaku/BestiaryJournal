@@ -1,23 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import {
-  COVER_SIZES,
-  effectiveMotion,
-  normalizeAccent,
-  normalizeCoverSize,
-  resolveTheme,
-} from "../scripts/core/theme.js";
+import { effectiveMotion } from "../scripts/core/theme.js";
 import { stampTheme } from "../scripts/foundry/theme-root.js";
-
-test("«Авто» follows Foundry's scheme, anything unknown is night", () => {
-  assert.equal(resolveTheme("auto", true), "parchment");
-  assert.equal(resolveTheme("auto", false), "night");
-  assert.equal(resolveTheme("parchment", false), "parchment");
-  assert.equal(resolveTheme("bogus", true), "night");
-  assert.equal(normalizeAccent("rose"), "rose");
-  assert.equal(normalizeAccent("teal"), "brass");
-});
 
 test("the system and Foundry cap motion, the user's choice holds under the cap", () => {
   assert.equal(effectiveMotion("full"), "full");
@@ -28,11 +13,6 @@ test("the system and Foundry cap motion, the user's choice holds under the cap",
 });
 
 test("stampTheme binds fixed tokens and follows Foundry light/dark scheme", () => {
-  assert.deepEqual(COVER_SIZES, ["small", "medium", "large"]);
-  assert.equal(normalizeCoverSize("small"), "small");
-  assert.equal(normalizeCoverSize("large"), "large");
-  assert.equal(normalizeCoverSize("huge"), "medium");
-
   const previousDocument = globalThis.document;
   let lightBody = false;
   const classes = new Set(["bestiary-app"]);
@@ -48,9 +28,7 @@ test("stampTheme binds fixed tokens and follows Foundry light/dark scheme", () =
   try {
     stampTheme(element);
     assert.equal(element.dataset.theme, "night");
-    assert.equal(element.dataset.accent, "brass");
-    assert.equal(element.dataset.density, "comfortable");
-    assert.equal(element.dataset.coverSize, "medium");
+    assert.equal(element.dataset.tooltipClass, "bestiary-tooltip");
 
     lightBody = true;
     stampTheme(element);

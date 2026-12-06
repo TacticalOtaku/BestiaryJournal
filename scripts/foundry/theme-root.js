@@ -34,10 +34,7 @@ export function stampTheme(element) {
   });
   if (prevTheme && prevTheme !== nextTheme) triggerThemeFade(element, nextMotion);
   element.dataset.theme = nextTheme;
-  element.dataset.accent = "brass";
   element.dataset.tooltipClass = "bestiary-tooltip";
-  element.dataset.density = "comfortable";
-  element.dataset.coverSize = "medium";
   element.dataset.motion = nextMotion;
 }
 

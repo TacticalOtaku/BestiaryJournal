@@ -1,12 +1,10 @@
-import { getCollapsedFamilies } from "../foundry/client-preferences.js";
 import { localize } from "../foundry/foundry-runtime.js";
 import { UNGROUPED_ID, UNIDENTIFIED_ID, summarizeRows } from "./creature-rows.js";
 
-/** What a collection window shows around its rows: family groups and the filter choices. */
+/** What a collection window shows around its rows: family groups. */
 
 /** The family groups of a collection; a player sees only groups with creatures in them. */
 export function buildFamilyGroups(section, families, creatures, isGM) {
-  const collapsed = getCollapsedFamilies();
   const groups = families.map((family) => ({
     id: family.id,
     name: family.name,
@@ -14,7 +12,6 @@ export function buildFamilyGroups(section, families, creatures, isGM) {
     hidden: !!family.hidden,
     isUngrouped: false,
     isSystemGroup: false,
-    collapsed: collapsed.has(`${section.id}:${family.id}`),
     creatures: creatures.filter((creature) => creature.familyId === family.id),
   }));
 
@@ -27,7 +24,6 @@ export function buildFamilyGroups(section, families, creatures, isGM) {
       hidden: false,
       isUngrouped: true,
       isSystemGroup: true,
-      collapsed: collapsed.has(`${section.id}:${UNGROUPED_ID}`),
       creatures: ungrouped,
     });
   }
@@ -40,7 +36,6 @@ export function buildFamilyGroups(section, families, creatures, isGM) {
       hidden: false,
       isUngrouped: true,
       isSystemGroup: true,
-      collapsed: collapsed.has(`${section.id}:${UNIDENTIFIED_ID}`),
       creatures: unidentified,
     });
   }
@@ -57,23 +52,4 @@ export function buildFamilyGroups(section, families, creatures, isGM) {
           : null,
       };
     });
-}
-
-export function buildFilterOptions(creatures) {
-  return {
-    typeOptions: uniqueSortedOptions(
-      creatures
-        .filter((creature) => creature.typeKey)
-        .map((creature) => [creature.typeKey, creature.typeName || creature.typeKey]),
-    ),
-    sizeOptions: uniqueSortedOptions(
-      creatures.filter((creature) => creature.size).map((creature) => [creature.size, creature.size]),
-    ),
-  };
-}
-
-function uniqueSortedOptions(entries) {
-  return [...new Map(entries).entries()]
-    .map(([value, label]) => ({ value, label }))
-    .sort((left, right) => left.label.localeCompare(right.label));
 }

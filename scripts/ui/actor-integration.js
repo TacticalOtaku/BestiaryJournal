@@ -16,7 +16,7 @@ function bestiaryActor(actor) {
  * What the bestiary offers for one actor: open it, add it to a collection, tell the party about it.
  * Players only get «Open», and only for a creature they can already open.
  */
-export function bestiaryMenuItems(actor) {
+function bestiaryMenuItems(actor) {
   const target = bestiaryActor(actor);
   if (target?.type !== "npc") return [];
   const data = getBestiaryData();

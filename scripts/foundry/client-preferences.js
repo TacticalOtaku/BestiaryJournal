@@ -1,9 +1,8 @@
 import { log } from "../core/logger.js";
 const MODULE_ID = "bestiary-journal";
-const VIEW_MODES = new Set(["grid", "list"]);
 
 /** Preferences that used to live per browser and now follow the user. */
-const PREFERENCES_MOVED_TO_USER = ["favoriteCreatures", "collapsedFamilies"];
+const PREFERENCES_MOVED_TO_USER = ["favoriteCreatures"];
 
 /**
  * Folds what each browser kept locally into the user's shared value, then
@@ -47,21 +46,6 @@ export async function toggleFavoriteCreature(uuid) {
   return favorites;
 }
 
-export function getLibraryViewMode() {
-  const mode = game.settings.get(MODULE_ID, "libraryViewMode");
-  return VIEW_MODES.has(mode) ? mode : "grid";
-}
-
-export async function setLibraryViewMode(mode) {
-  if (!VIEW_MODES.has(mode)) return false;
-  await game.settings.set(MODULE_ID, "libraryViewMode", mode);
-  return true;
-}
-
-/**
- * "Preview as" lets the GM read a card exactly as one player sees it.
- * It is a client preference: it never changes what anybody else sees.
- */
 export function getPreviewUserId() {
   const stored = game.settings.get(MODULE_ID, "previewAsUser");
   if (!stored) return "";
@@ -70,18 +54,6 @@ export function getPreviewUserId() {
 
 export async function setPreviewUserId(userId) {
   await game.settings.set(MODULE_ID, "previewAsUser", userId ?? "");
-}
-
-export function getCollapsedFamilies() {
-  const stored = game.settings.get(MODULE_ID, "collapsedFamilies");
-  return new Set(Array.isArray(stored) ? stored : []);
-}
-
-export async function toggleCollapsedFamily(key) {
-  const collapsed = getCollapsedFamilies();
-  collapsed.has(key) ? collapsed.delete(key) : collapsed.add(key);
-  await game.settings.set(MODULE_ID, "collapsedFamilies", [...collapsed]);
-  return collapsed;
 }
 
 export function getPreferredCommentChannel() {

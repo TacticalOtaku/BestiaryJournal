@@ -199,8 +199,8 @@ function registerWorldOptions({ onRefreshCards }) {
 }
 
 /**
- * Favorites and collapsed families follow the user across devices ("user"
- * scope). The rest is about this screen and stays per browser ("client").
+ * Favorites follow the user across devices ("user" scope).
+ * The rest is about this screen and stays per browser ("client").
  */
 function registerPreferences() {
   game.settings.register(MODULE_ID, "favoriteCreatures", {
@@ -209,13 +209,6 @@ function registerPreferences() {
     config: false,
     type: Array,
     default: [],
-  });
-  game.settings.register(MODULE_ID, "libraryViewMode", {
-    name: "Library View Mode",
-    scope: "client",
-    config: false,
-    type: String,
-    default: "grid",
   });
   game.settings.register(MODULE_ID, "previewAsUser", {
     name: "Preview As User",
@@ -231,13 +224,6 @@ function registerPreferences() {
     config: false,
     type: Object,
     default: null,
-  });
-  game.settings.register(MODULE_ID, "collapsedFamilies", {
-    name: "Collapsed Families",
-    scope: "user",
-    config: false,
-    type: Array,
-    default: [],
   });
   game.settings.register(MODULE_ID, "commentChannel", {
     name: "Preferred Comment Channel",

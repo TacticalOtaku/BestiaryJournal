@@ -6,7 +6,7 @@ A map of the code for anyone extending it. Supported platform: Foundry VTT 14.36
 
 ```text
 scripts/
-  main.js            composition root: menus, Handlebars helpers, refresh coalescing, lifecycle hooks
+  main.js            composition root: menus, refresh coalescing, lifecycle hooks
   core/              pure logic — no game/ui/Hooks access, unit tested in plain Node
     research-model.js    knowledge tiers: blocks, thresholds, visibility of blocks and single items
     research-judge.js    GM-side research roll verdict (author, character owner, skill, freshness, DC)
@@ -15,10 +15,9 @@ scripts/
     bestiary-domain.js   normalisation, selectors, the command reducer (which also decides who may run a command);
                          a viewer is always `{ id, isGM }`
     snapshot-import.js   importing a bestiary snapshot, and the plan the GM confirms (the import run on a copy)
-    guide-model.js       onboarding guide tabs, quick-start steps, and contextual quick tips
     display-names.js     splitting display names
     image-framing.js     image framing and focal point
-    theme.js             window look rules: theme, accent and motion level with the OS and Foundry caps
+    theme.js             motion level resolution with OS and Foundry caps
     knowledge-progress.js  tier progress bars, tier rises, the "new to this viewer" rule
     collection-filter.js   search, filters and sort order of a collection window
     logger.js            the only console writer: "Bestiary Journal |" prefix, debug output behind the
@@ -27,7 +26,7 @@ scripts/
     dnd5e.js         reading creature data from dnd5e actors, dnd5e labels (was helpers.mjs)
   foundry/           everything that touches the Foundry runtime
     foundry-runtime.js   thin adapter over Foundry/dnd5e globals (localize, fromUuid, enrichHTML, users)
-    theme-root.js        stamps data-theme, data-accent and data-motion on every bestiary window
+    theme-root.js        stamps data-theme and data-motion on every bestiary window
     settings.js          world/user/client settings and keybindings registration
     chat-links.js        clickable creature links in chat messages
     journal-directory.js Journals sidebar button and hiding internal note-store JournalEntries
@@ -37,23 +36,27 @@ scripts/
     research.js, research-skills.js, migrations.js, transfer.js, creature-cache.js,
     creature-display.js, client-preferences.js, command-feedback.js,
     knowledge-watch.js, encounter.js, sharing-window.js
-  ui/                ApplicationV2 windows and view helpers: view-model preparation and DOM only
-    bestiary-app.js      unified library & collection window; collection-workspace.js shared collection controller (groups/filters in section-model.js); section-view.js legacy wrapper
+  ui/                ApplicationV2 shells, Svelte bridge, and view-model builders
+    svelte-bridge.js     mount/update/destroy lifecycle bridge between ApplicationV2 and Svelte 5
+    bestiary-app.js      unified library & collection window; collection-workspace.js collection controller (groups in section-model.js)
     creature-view.js     a creature's card (filtered statblock in creature-statblock.js)
     creature-rows.js     the creature rows of the library and of a collection, their count and progress
     creature-cards.js    view-model builder, name sort, and chat posting for creature cards
     knowledge-board.js   the GM's party knowledge table; knowledge-ui.js roster, sharing dialog and tier actions
-    comments.js          note channel view-model, submission, and party notes feed
-    entry-editor.js      creature entry, research DC/skills, and block/item reveal threshold editor
-    tile-editor.js       collection and family editor dialog
+    share-dialog.js      player knowledge sharing dialog shell
+    comments.js          note channel view-model and submission
+    entry-editor.js      creature entry, research DC/skills, and image framing editor
+    tile-editor.js       collection and family editor dialog (Handlebars template: templates/tile-editor.hbs)
     bulk-import.js       world-actor and compendium bulk import dialog
     bulk-research.js     batch research DC and allowed-skills editor
     tier-settings.js     custom world research tiers and global block threshold editor
-    guide-app.js         role-aware interactive onboarding guide window (`BestiaryGuideApp`)
     actor-integration.js "Bestiary…" menus in Actor Directory, NPC sheet header, and Token HUD
-    artwork.js           still poster frames and hover/focus animated GIF/WebP playback
-    ui-effects.js        entrance/disclosure animations, ARIA tablist keys, context menus, cursor light
+    ui-effects.js        ARIA tablist keyboard navigation and context menus
     api.js               the public API `game.bestiaryJournal` (API.md)
+src/
+  main.js            Vite bundle entry importing scripts/main.js and registering Svelte 5 views
+  motion/            GSAP 3 motion language (`motion-language.js`)
+  ui/                Svelte 5 components and scoped styles (library, home, collection, creature, editors, shared)
 ```
 
 The dependency direction is an acyclic hierarchy: `ui` → `foundry` → `integrations` → `core`, with
@@ -95,22 +98,18 @@ skills of a creature in several collections resolve like reveal thresholds (`doc
 
 ## Window look
 
-The windows share AIM: Actor Window's design system without copying its layouts. Tokens live on `.bestiary-app`
-in `styles/tokens.css`: «Ночь» is the default palette, `data-theme="parchment"` overrides every colour, and the six
-accents are named (`data-accent`), each with its own value per theme. The user picks theme, accent and density
-(scope `user`), and collection cover size and motion level per device (scope `client`); «Авто» follows Foundry's colour
-theme and accent. `foundry/theme-root.js` stamps the attributes on render and restamps open windows when a choice,
-Foundry's scheme or AIM's settings change. The OS «reduce motion» caps the level at «off», Foundry's
-`performance-low` at «reduced». `tests/theme-contrast.test.js` keeps text and tier colours at 4.5:1 on every surface
-in both themes. Type follows AIM's unified typography too: both Latin and Cyrillic UI and headings use Onest (OFL,
-`assets/fonts`, copied from AIM) with `tabular-nums` for numbers. Cards, ability tiles, the row accent edge, the tab
-ink, the art sweep and the cursor light (`.bestiary-spot`, `ui/ui-effects.js`) are AIM's recipes.
+The windows use an Obsidian (dark) and Warm Parchment (light) design system without external layout dependencies.
+Tokens live on `.bestiary-app` in `styles/tokens.css`: «Ночь» (`night`) is the default palette,
+`data-theme="parchment"` overrides colours when Foundry is in light mode, and `foundry/theme-root.js` stamps
+`data-theme`, `data-tooltip-class`, and `data-motion` on render and restamps open windows when Foundry's scheme
+or OS reduced-motion preference changes. The OS «reduce motion» caps the level at «off», Foundry's
+`performance-low` at «reduced». `tests/theme-contrast.test.js` keeps text and semantic colours at 4.5:1 on every
+surface in both themes. Type uses bundled **Onest**, **Unbounded**, and **JetBrains Mono** (OFL, `assets/fonts`)
+with `tabular-nums` for numbers.
 
-Stylesheets, in the order `module.json` loads them: `tokens.css` (type, palettes, accents), `frame.css` (every
-window: frame, resets, artwork, shared controls, the context menu), `library.css`, `collection.css`, `creature.css`,
-`editors.css` (forms, bulk import and research, world tiers, dialogs), `board.css` (party knowledge board),
-`density.css` (compact density overrides), `motion.css` (motion levels, after components so they override them) and
-`content.css` (cards posted to chat).
+Stylesheets, in the order `module.json` loads them: `tokens.css` (type, palettes), `frame.css` (window wrapper,
+resets, scrollbars, chat cards, the context menu), and `editors.css` (the Handlebars tile editor dialog). All Svelte
+5 views inject their own scoped component styles via Vite (`build/bestiary-journal.js`).
 
 ## Localisation
 

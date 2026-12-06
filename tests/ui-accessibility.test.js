@@ -39,30 +39,10 @@ globalThis.window = {
   removeEventListener() {},
 };
 
-const { BestiaryEntryEditor } = await import("../scripts/ui/entry-editor.js");
 const { sortByKnownName } = await import("../scripts/ui/creature-cards.js");
 const { confirmDialog } = await import("../scripts/foundry/foundry-runtime.js");
 const { registerThemeRoot } = await import("../scripts/foundry/theme-root.js");
-const { activateTablistKeyboard, animateDisclosure, showContextMenu } =
-  await import("../scripts/ui/ui-effects.js");
-
-test("BestiaryEntryEditor binds its change listener once across rerenders", () => {
-  const editor = new BestiaryEntryEditor({ sectionId: "sec", uuid: "Actor.1" });
-  const listeners = [];
-  editor.element = {
-    addEventListener: (type, handler) => listeners.push({ type, handler }),
-    querySelector: () => null,
-    querySelectorAll: () => [],
-  };
-
-  editor._onFirstRender({ error: false }, {});
-  editor._onRender({ error: false }, {});
-  editor._onRender({ error: false }, {});
-  editor._onRender({ error: false }, {});
-
-  const changeListeners = listeners.filter((entry) => entry.type === "change");
-  assert.equal(changeListeners.length, 1);
-});
+const { activateTablistKeyboard, showContextMenu } = await import("../scripts/ui/ui-effects.js");
 
 test("sortByKnownName returns a sorted array without mutating its input", () => {
   const input = [
@@ -128,16 +108,6 @@ test("registerThemeRoot reacts to live prefers-reduced-motion changes", () => {
   };
   globalThis.game = {
     modules: { get: () => null },
-    settings: {
-      get: (_scope, key) =>
-        ({
-          uiTheme: "night",
-          uiAccent: "brass",
-          uiDensity: "comfortable",
-          uiCoverSize: "medium",
-          uiMotion: "full",
-        })[key],
-    },
   };
 
   try {
@@ -257,16 +227,6 @@ test("showContextMenu builds ARIA menu buttons, handles arrow keys and restores 
   const opener = new FakeElement("button");
   globalThis.game = {
     modules: { get: () => null },
-    settings: {
-      get: (_s, k) =>
-        ({
-          uiTheme: "night",
-          uiAccent: "brass",
-          uiDensity: "comfortable",
-          uiCoverSize: "medium",
-          uiMotion: "full",
-        })[k],
-    },
   };
   globalThis.document = {
     body: {
@@ -323,49 +283,4 @@ test("showContextMenu builds ARIA menu buttons, handles arrow keys and restores 
     globalThis.game = prevGame;
     globalThis.HTMLElement = prevHTMLElement;
   }
-});
-
-test("animateDisclosure animates only compositor properties and respects reduced/off motion", () => {
-  const makeTarget = (motion) => {
-    const classes = new Set(["is-collapsed"]);
-    const calls = [];
-    return {
-      classes,
-      calls,
-      classList: {
-        contains: (name) => classes.has(name),
-        toggle: (name, enabled) => (enabled ? classes.add(name) : classes.delete(name)),
-        remove: (name) => classes.delete(name),
-      },
-      closest: () => ({ dataset: { motion } }),
-      animate: (keyframes, options) => {
-        const anim = { keyframes, options, cancel() {} };
-        calls.push(anim);
-        return anim;
-      },
-    };
-  };
-
-  const fullEl = makeTarget("full");
-  animateDisclosure(fullEl, true);
-  assert.equal(fullEl.classes.has("is-collapsed"), false);
-  assert.equal(fullEl.calls.length, 1);
-  for (const frame of fullEl.calls[0].keyframes) {
-    assert.equal("height" in frame, false);
-    assert.ok("opacity" in frame);
-    assert.ok("transform" in frame);
-  }
-
-  const reducedEl = makeTarget("reduced");
-  animateDisclosure(reducedEl, true);
-  for (const frame of reducedEl.calls[0].keyframes) {
-    assert.equal("height" in frame, false);
-    assert.equal("transform" in frame, false);
-    assert.ok("opacity" in frame);
-  }
-
-  const offEl = makeTarget("off");
-  animateDisclosure(offEl, true);
-  assert.equal(offEl.calls.length, 0);
-  assert.equal(offEl.classes.has("is-collapsed"), false);
 });

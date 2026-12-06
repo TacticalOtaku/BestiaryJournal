@@ -6,7 +6,12 @@ import {
   hasSvelteView,
   registerSvelteView,
 } from "../scripts/ui/svelte-bridge.js";
-import { MOTION_SPEC, animateDisclosureGsap, resolveMotionLevel } from "../src/motion/motion-language.js";
+import {
+  MOTION_SPEC,
+  animateViewPanel,
+  createScopedMotion,
+  resolveMotionLevel,
+} from "../src/motion/motion-language.js";
 
 test("svelte-bridge registers, looks up, and clears view mounters", () => {
   clearSvelteViews();
@@ -42,14 +47,8 @@ test("resolveMotionLevel respects stamped data-motion and prefers-reduced-motion
     globalThis.matchMedia = () => ({ matches: false });
     assert.equal(resolveMotionLevel(null), "full");
 
-    assert.equal(
-      resolveMotionLevel({ closest: () => ({ dataset: { motion: "reduced" } }) }),
-      "reduced",
-    );
-    assert.equal(
-      resolveMotionLevel({ closest: () => ({ dataset: { motion: "off" } }) }),
-      "off",
-    );
+    assert.equal(resolveMotionLevel({ closest: () => ({ dataset: { motion: "reduced" } }) }), "reduced");
+    assert.equal(resolveMotionLevel({ closest: () => ({ dataset: { motion: "off" } }) }), "off");
 
     globalThis.matchMedia = () => ({ matches: true });
     assert.equal(resolveMotionLevel(null), "off");
@@ -58,26 +57,22 @@ test("resolveMotionLevel respects stamped data-motion and prefers-reduced-motion
   }
 });
 
-test("animateDisclosureGsap toggles is-collapsed immediately when motion is off and handles null safely", () => {
+test("animateViewPanel and createScopedMotion return safe no-op cleanups when motion is off or element is null", () => {
   const prevMatchMedia = globalThis.matchMedia;
   try {
     globalThis.matchMedia = () => ({ matches: true });
-    const cleanupNull = animateDisclosureGsap(null, true);
+    const cleanupNull = animateViewPanel(null);
     assert.equal(typeof cleanupNull, "function");
     cleanupNull();
 
-    const classes = new Set(["is-collapsed"]);
-    const el = {
-      closest: () => ({ dataset: { motion: "off" } }),
-      classList: {
-        contains: (name) => classes.has(name),
-        toggle: (name, force) => (force ? classes.add(name) : classes.delete(name)),
-      },
-    };
-    animateDisclosureGsap(el, true);
-    assert.equal(classes.has("is-collapsed"), false);
-    animateDisclosureGsap(el, false);
-    assert.equal(classes.has("is-collapsed"), true);
+    const offEl = { closest: () => ({ dataset: { motion: "off" } }) };
+    const cleanupOff = animateViewPanel(offEl);
+    assert.equal(typeof cleanupOff, "function");
+    cleanupOff();
+
+    const cleanupScope = createScopedMotion(null, () => {});
+    assert.equal(typeof cleanupScope, "function");
+    cleanupScope();
   } finally {
     globalThis.matchMedia = prevMatchMedia;
   }

@@ -22,7 +22,6 @@ import {
 import { localize } from "../foundry/foundry-runtime.js";
 import { stampTheme } from "../foundry/theme-root.js";
 import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./svelte-bridge.js";
-import { activateTablistKeyboard } from "./ui-effects.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const MODULE_ID = "bestiary-journal";
@@ -36,41 +35,8 @@ export class BestiaryTierSettings extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "bestiary-tier-settings",
     classes: ["bestiary-journal", "bestiary-app", "bestiary-tier-settings"],
-    tag: "form",
     window: { title: "BESTIARY.Tier.WorldTitle", icon: "fa-solid fa-layer-group", resizable: true },
     position: { width: 820, height: 740 },
-    form: {
-      handler: function (event, form, formData) {
-        return this._onFormSubmit(event, form, formData);
-      },
-      submitOnChange: false,
-      closeOnSubmit: true,
-    },
-    actions: {
-      setTab: function (event, target) {
-        this._onSetTab(event, target);
-      },
-      restoreDefaults: function () {
-        this._onRestoreDefaults();
-      },
-      addTier: function () {
-        this._onInsertTier(this._tiersDraft.length - 1);
-      },
-      insertTier: function (event, target) {
-        this._onInsertTier(Number(target.dataset.index));
-      },
-      moveTierUp: function (event, target) {
-        const index = Number(target.dataset.index);
-        this._onMoveTier(index, index - 1);
-      },
-      moveTierDown: function (event, target) {
-        const index = Number(target.dataset.index);
-        this._onMoveTier(index, index + 1);
-      },
-      removeTier: function (event, target) {
-        this._onRemoveTier(Number(target.dataset.index));
-      },
-    },
   };
 
   constructor(options = {}) {
@@ -166,30 +132,7 @@ export class BestiaryTierSettings extends ApplicationV2 {
 
   _onRender(context, options) {
     super._onRender(context, options);
-    if (this._svelteMount) {
-      stampTheme(this.element);
-      return;
-    }
-    activateTablistKeyboard(this.element);
-
-    for (const input of this.element.querySelectorAll("[data-tier-index][data-tier-field]")) {
-      const eventName = input.tagName === "SELECT" ? "change" : "input";
-      input.addEventListener(eventName, (event) => {
-        const index = Number(event.currentTarget.dataset.tierIndex);
-        const field = event.currentTarget.dataset.tierField;
-        this._updateTierField(index, field, event.currentTarget.value);
-      });
-    }
-
-    this.element.querySelector(".tier-encounter-select")?.addEventListener("change", (event) => {
-      this._encounterRevealTier = Number(event.currentTarget.value);
-    });
-
-    for (const select of this.element.querySelectorAll("[data-block-tier]")) {
-      select.addEventListener("change", (event) => {
-        this._blockDraft[event.currentTarget.dataset.blockTier] = Number(event.currentTarget.value);
-      });
-    }
+    stampTheme(this.element);
   }
 
   _updateTierField(index, field, value) {
@@ -203,28 +146,12 @@ export class BestiaryTierSettings extends ApplicationV2 {
       } else {
         tier[field] = value;
       }
-      if (field === "label") this._syncEncounterOptionLabel(index);
       return;
     }
     if (field === "icon" || field === "color") {
       tier[field] = value;
       if (field === "color") tier.key = DEFAULT_BY_ID.has(tier.id) ? tier.id : value;
-      this._syncTierPreview(index, tier);
     }
-  }
-
-  _syncTierPreview(index, tier) {
-    const row = this.element?.querySelector(`.tier-def-row[data-tier-row="${index}"]`);
-    if (!row) return;
-    row.dataset.tierColor = tier.color;
-    const icon = row.querySelector(".tier-def-badge i");
-    if (icon) icon.className = `fa-solid ${tier.icon}`;
-  }
-
-  _syncEncounterOptionLabel(index) {
-    const option = this.element?.querySelector(`.tier-encounter-select option[value="${index}"]`);
-    const tier = this._tiersDraft?.[index];
-    if (option && tier) option.textContent = `${index}. ${translateTierText(tier.label) || tier.label}`;
   }
 
   _applyTierDraftChange(nextRaw) {
@@ -238,15 +165,6 @@ export class BestiaryTierSettings extends ApplicationV2 {
       Math.min(maxNewTier, remapTierValue(this._encounterRevealTier ?? 1, valueMap, maxNewTier) || 1),
     );
     this.render();
-  }
-
-  async _onSetTab(event, target) {
-    const tab = target.dataset.tab;
-    if (!["tiers", "blocks"].includes(tab) || tab === this._tab) return;
-    const isKeyboard = event?.detail === 0;
-    this._tab = tab;
-    await this.render();
-    if (isKeyboard) this.element?.querySelector(`.tier-settings-tabs [data-tab="${tab}"]`)?.focus();
   }
 
   _onInsertTier(afterIndex) {
@@ -305,7 +223,7 @@ export class BestiaryTierSettings extends ApplicationV2 {
 
   updateTierField(index, field, value) {
     this._updateTierField(index, field, value);
-    if (this._svelteMount && this.rendered && (field === "icon" || field === "color")) {
+    if (this.rendered && (field === "icon" || field === "color")) {
       this.render();
     }
   }
@@ -355,17 +273,7 @@ export class BestiaryTierSettings extends ApplicationV2 {
       await this.close();
     } finally {
       this._saving = false;
-      if (this.rendered && this._svelteMount) this.render();
+      if (this.rendered) this.render();
     }
-  }
-
-  async _onFormSubmit() {
-    this._ensureDrafts();
-    await saveResearchTierConfig({
-      tiers: this._tiersDraft,
-      blockTiers: this._blockDraft,
-      encounterRevealTier: this._encounterRevealTier,
-    });
-    ui.notifications.info(localize("BESTIARY.Tier.WorldSaved"));
   }
 }

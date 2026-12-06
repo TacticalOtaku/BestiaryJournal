@@ -12,7 +12,7 @@ export function isNoteStoreJournal(entry) {
   return entry?.getFlag?.(MODULE_ID, "noteStore") === true;
 }
 
-export function noteTargetForComment(comment) {
+function noteTargetForComment(comment) {
   if (comment?.channel === "private") {
     return { scope: "private", ownerId: String(comment.authorId ?? "") || null };
   }
@@ -22,7 +22,7 @@ export function noteTargetForComment(comment) {
   return { scope: "party", ownerId: null };
 }
 
-export function ownershipForNoteStore(scope, ownerId = null) {
+function ownershipForNoteStore(scope, ownerId = null) {
   const levels = globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS;
   const NONE = levels?.NONE ?? 0;
   const OBSERVER = levels?.OBSERVER ?? 2;

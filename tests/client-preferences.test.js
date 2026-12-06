@@ -13,7 +13,7 @@ function memoryStorage(entries = {}) {
 }
 
 function fakeSettings(initial = {}, { failOnSet = false } = {}) {
-  const values = { favoriteCreatures: [], collapsedFamilies: [], ...initial };
+  const values = { favoriteCreatures: [], ...initial };
   const writes = [];
   globalThis.game = {
     settings: {
@@ -52,15 +52,15 @@ test("a second browser merges into what the user already has", async () => {
 });
 
 test("nothing is written when the local copy adds nothing new", async () => {
-  const { writes } = fakeSettings({ collapsedFamilies: ["sec:fam"] });
+  const { writes } = fakeSettings({ favoriteCreatures: ["Actor.a"] });
   const storage = memoryStorage({
-    "bestiary-journal.collapsedFamilies": JSON.stringify(["sec:fam"]),
+    "bestiary-journal.favoriteCreatures": JSON.stringify(["Actor.a"]),
   });
 
   await migrateClientPreferencesToUser(storage);
 
   assert.deepEqual(writes, []);
-  assert.equal(storage.has("bestiary-journal.collapsedFamilies"), false);
+  assert.equal(storage.has("bestiary-journal.favoriteCreatures"), false);
 });
 
 test("a failed write keeps the local copy for the next attempt", async () => {

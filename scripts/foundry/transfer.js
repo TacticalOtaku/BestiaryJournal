@@ -14,7 +14,7 @@ const EXPORT_FORMAT = 2;
  * reveal thresholds and framing. Knowledge and comments are user-scoped, so
  * they travel only as an archival copy — importing restores structure only.
  */
-export function buildSnapshot({ sectionIds = [], includeSocial = false } = {}) {
+function buildSnapshot({ sectionIds = [], includeSocial = false } = {}) {
   const state = getBestiaryState();
   const sections = sectionIds.length
     ? state.data.sections.filter((section) => sectionIds.includes(section.id))
@@ -44,7 +44,7 @@ export function buildSnapshot({ sectionIds = [], includeSocial = false } = {}) {
   return snapshot;
 }
 
-export function downloadSnapshot(snapshot, filename) {
+function downloadSnapshot(snapshot, filename) {
   const json = JSON.stringify(snapshot, null, 2);
   foundry.utils.saveDataToFile(json, "application/json", filename);
 }
@@ -89,7 +89,7 @@ export function exportCreatureEntry(sectionId, uuid) {
   return snapshot;
 }
 
-export function validateSnapshot(payload) {
+function validateSnapshot(payload) {
   if (!payload || typeof payload !== "object") return "BESTIARY.Transfer.ErrorNotJson";
   if (payload.module && payload.module !== MODULE_ID) return "BESTIARY.Transfer.ErrorForeign";
   if (!Array.isArray(payload.sections) || !payload.sections.length) return "BESTIARY.Transfer.ErrorEmpty";

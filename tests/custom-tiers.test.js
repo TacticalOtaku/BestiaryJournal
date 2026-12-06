@@ -11,6 +11,9 @@ globalThis.foundry = {
         async render() {
           return this;
         }
+        async close() {
+          return this;
+        }
       },
       HandlebarsApplicationMixin: (Base) => Base,
     },
@@ -111,24 +114,24 @@ test("BestiaryTierSettings edits, inserts, reorders, deletes tiers, and saves at
   await app._prepareContext();
 
   // Insert a new tier after Unknown (index 0 -> lands at index 1)
-  app._onInsertTier(0);
+  app.insertTier(0);
   assert.equal(app._tiersDraft.length, 5);
   assert.equal(app._blockDraft.hp, 3);
   assert.equal(app._blockDraft.biography, 4);
 
   // Rename the inserted tier and preserve unmodified built-in i18n keys
-  app._updateTierField(1, "label", "Tracks & Signs");
-  app._updateTierField(1, "color", "arcane");
-  app._updateTierField(1, "icon", "fa-magnifying-glass");
-  app._updateTierField(0, "label", "BESTIARY.Tier.Unknown");
+  app.updateTierField(1, "label", "Tracks & Signs");
+  app.updateTierField(1, "color", "arcane");
+  app.updateTierField(1, "icon", "fa-magnifying-glass");
+  app.updateTierField(0, "label", "BESTIARY.Tier.Unknown");
 
   // Move inserted tier from 1 -> 2
-  app._onMoveTier(1, 2);
+  app.moveTier(1, 2);
   assert.equal(app._tiersDraft[2].label, "Tracks & Signs");
   assert.equal(app._blockDraft.hp, 3);
 
-  // Submit form -> persists custom tiers and remaps player knowledge (2 -> 3)
-  await app._onFormSubmit();
+  // Save config -> persists custom tiers and remaps player knowledge (2 -> 3)
+  await app.saveConfig();
   assert.equal(settings.researchTiers.length, 5);
   assert.equal(settings.researchTiers[0].label, "BESTIARY.Tier.Unknown");
   assert.equal(settings.researchTiers[2].label, "Tracks & Signs");
@@ -152,9 +155,9 @@ test("BestiaryTierSettings edits, inserts, reorders, deletes tiers, and saves at
   // Remove the custom tier and save -> reverts smoothly back to 4 tiers and remaps 3 -> 2
   const app2 = new BestiaryTierSettings();
   await app2._prepareContext();
-  app2._onRemoveTier(2);
+  app2.removeTier(2);
   assert.equal(app2._tiersDraft.length, 4);
-  await app2._onFormSubmit();
+  await app2.saveConfig();
   assert.equal(settings.researchTiers.length, 4);
   assert.equal(settings.bestiaryKnowledge.users.p1["Actor.goblin"].tier, 2);
 });

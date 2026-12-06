@@ -89,15 +89,6 @@ function setupGame({ players = [] } = {}) {
     bestiarySocial: {},
     tierBlockConfig: {},
     favoriteCreatures: [],
-    collapsedFamilies: [],
-    libraryViewMode: "grid",
-    onboardingHints: false,
-    dismissedTipBanner: true,
-    uiTheme: "night",
-    uiAccent: "brass",
-    uiDensity: "comfortable",
-    uiCoverSize: "medium",
-    uiMotion: "full",
   };
   const gm = { id: "gm", name: "GM", isGM: true, active: true };
   const users = [gm, ...players];
@@ -136,7 +127,7 @@ const { CollectionWorkspaceController } = await import("../scripts/ui/collection
 const { buildFamilyGroups } = await import("../scripts/ui/section-model.js");
 const { SILHOUETTE_PLACEHOLDER } = await import("../scripts/core/image-framing.js");
 
-test("KnowledgeBoard computes whole-party status, scopes families, prunes locked selections, and batch-applies selected rows", async () => {
+test("KnowledgeBoard computes whole-party status, scopes families, and batch-applies rows", async () => {
   const values = setupGame({
     players: [
       { id: "p1", name: "Alice", isGM: false },
@@ -144,8 +135,6 @@ test("KnowledgeBoard computes whole-party status, scopes families, prunes locked
     ],
   });
   const board = new BestiaryKnowledgeBoard({ sectionId: "forest" });
-  board._selectedUuids.add("Actor.wolf");
-  board._selectedUuids.add("Actor.goblin");
 
   const context = await board._prepareContext();
   assert.equal(context.rows.length, 2);
@@ -156,43 +145,25 @@ test("KnowledgeBoard computes whole-party status, scopes families, prunes locked
   assert.equal(wolf.partyKey, "studied");
   assert.equal(goblin.partyIsMixed, true);
   assert.equal(goblin.partyOptions[0].selected, true);
-
   assert.equal(context.hasFamilies, true);
-  assert.equal(context.selectedCount, 2);
 
-  board._family = "beasts";
+  board.setFamily("beasts");
   const beastsContext = await board._prepareContext();
   assert.deepEqual(
     beastsContext.rows.map((row) => row.uuid),
     ["Actor.wolf"],
   );
-  assert.equal(board._selectedUuids.has("Actor.goblin"), false);
 
-  board.element = {
-    querySelector: (selector) =>
-      ({
-        ".board-bulk-tier": { value: "3" },
-        ".board-bulk-user": { value: "" },
-        ".board-search-empty": null,
-        ".board-select-all": null,
-        '[data-action="applySelected"]': null,
-        '[data-action="applyAll"]': null,
-        '[data-action="clearSelection"]': null,
-        ".board-selection-status": null,
-      })[selector] ?? null,
-    querySelectorAll: () => [],
-  };
-  await board._onApplySelected();
+  const applied = await board.applyBulk({ uuids: ["Actor.wolf"], tier: 3, userId: "", confirm: false });
+  assert.equal(applied, true);
   assert.equal(values.bestiaryKnowledge.users.p1["Actor.wolf"].tier, 3);
   assert.equal(values.bestiaryKnowledge.users.p2["Actor.wolf"].tier, 3);
   assert.equal(values.bestiaryKnowledge.users.p1["Actor.goblin"].tier, 1);
-  assert.equal(board._selectedUuids.size, 0);
 
   const cryptBoard = new BestiaryKnowledgeBoard({ sectionId: "crypt" });
-  cryptBoard._selectedUuids.add("Actor.lich");
   const cryptContext = await cryptBoard._prepareContext();
-  assert.equal(cryptContext.unlockedCount, 0);
-  assert.equal(cryptContext.selectedCount, 0);
+  assert.equal(cryptContext.rows.length, 1);
+  assert.equal(cryptContext.rows[0].locked, true);
 });
 
 test("buildFamilyGroups attaches progress summaries and distinguishes system vs custom families", () => {
@@ -227,17 +198,17 @@ test("BestiaryApp switches to collection workspace in-place without closing and 
   const colContext = await app._prepareContext();
   assert.equal(colContext.isCollection, true);
   assert.equal(colContext.collection.sectionName, "Whispering Woods");
-  assert.equal(colContext.collection.showcaseFamilies.length, 2);
+  assert.equal(colContext.collection.groups.length, 2);
   assert.equal(colContext.sections.find((section) => section.id === "forest").isActive, true);
 
-  app._onSetLibraryView({}, { dataset: { libraryView: "overview" } });
+  await app.returnToHome();
   assert.equal(app._activeView, "overview");
   assert.equal(app._activeSectionId, null);
 
   await app.openCollection("nonexistent");
   const fallbackContext = await app._prepareContext();
   assert.equal(fallbackContext.isCollection, false);
-  assert.equal(fallbackContext.isOverview, true);
+  assert.equal(fallbackContext.sections.length, 2);
 });
 
 test("UX redesign invariants hold across Svelte views, remaining templates, the core placeholder, and CSS rules", () => {
@@ -288,193 +259,32 @@ test("UX redesign invariants hold across Svelte views, remaining templates, the 
   assert.doesNotMatch(collectionDetail, /\.bj-creature-name\s*\{[^}]*-webkit-line-clamp/s);
 });
 
-function createClassList(initial = []) {
-  const set = new Set(initial);
-  return {
-    contains: (name) => set.has(name),
-    add: (...names) => names.forEach((name) => set.add(name)),
-    remove: (...names) => names.forEach((name) => set.delete(name)),
-    toggle: (name, force) => {
-      const next = typeof force === "boolean" ? force : !set.has(name);
-      if (next) set.add(name);
-      else set.delete(name);
-      return next;
-    },
-  };
-}
-
-test("KnowledgeBoard excludes hidden filtered rows from Apply Selected and restores rows via _clearSearch", async () => {
+test("CollectionWorkspaceController updates family membership, visibility, and locks cleanly", async () => {
   const values = setupGame({
     players: [
       { id: "p1", name: "Alice", isGM: false },
       { id: "p2", name: "Bob", isGM: false },
     ],
   });
-  const board = new BestiaryKnowledgeBoard({ sectionId: "forest" });
-  await board._prepareContext();
-  board._selectedUuids.add("Actor.wolf");
-  board._selectedUuids.add("Actor.goblin");
+  const controller = new CollectionWorkspaceController({ element: null }, "forest");
 
-  const wolfRow = {
-    dataset: { uuid: "Actor.wolf", searchText: "dire wolf beast" },
-    classList: createClassList(["is-selected"]),
-  };
-  const goblinRow = {
-    dataset: { uuid: "Actor.goblin", searchText: "goblin scout" },
-    classList: createClassList(["is-selected", "is-filtered-out"]),
-  };
-  const searchInput = { value: "wolf", focus() {} };
-  const clearBtn = { classList: createClassList(["is-visible"]) };
-  const emptyBanner = { hidden: true };
+  await controller.moveToFamily("Actor.goblin", "beasts");
+  assert.equal(
+    values.bestiaryData.sections[0].creatures.find((entry) => entry.uuid === "Actor.goblin").familyId,
+    "beasts",
+  );
 
-  board._searchQuery = "wolf";
-  board.element = {
-    querySelector: (selector) =>
-      ({
-        ".board-bulk-tier": { value: "3" },
-        ".board-bulk-user": { value: "" },
-        ".board-search-input": searchInput,
-        ".board-search-clear": clearBtn,
-        ".board-search-empty": emptyBanner,
-      })[selector] ?? null,
-    querySelectorAll: (selector) => {
-      if (selector === "tbody tr[data-uuid]") return [wolfRow, goblinRow];
-      return [];
-    },
-  };
+  await controller.toggleVisibilityByUuid("Actor.goblin");
+  assert.equal(
+    values.bestiaryData.sections[0].creatures.find((entry) => entry.uuid === "Actor.goblin").hidden,
+    true,
+  );
 
-  await board._onApplySelected();
-  assert.equal(values.bestiaryKnowledge.users.p1["Actor.wolf"].tier, 3);
-  assert.equal(values.bestiaryKnowledge.users.p2["Actor.wolf"].tier, 3);
-  assert.equal(values.bestiaryKnowledge.users.p1["Actor.goblin"].tier, 1);
-  assert.equal(values.bestiaryKnowledge.users.p2["Actor.goblin"].tier, 0);
-  assert.equal(board._selectedUuids.has("Actor.wolf"), false);
-  assert.equal(board._selectedUuids.has("Actor.goblin"), true);
-
-  board._clearSearch();
-  assert.equal(searchInput.value, "");
-  assert.equal(board._searchQuery, "");
-  assert.equal(goblinRow.classList.contains("is-filtered-out"), false);
-  assert.equal(clearBtn.classList.contains("is-visible"), false);
-});
-
-test("CollectionWorkspaceController filters showcase families case-insensitively, preserves create card, toggles empty state, and sets party tier", async () => {
-  const values = setupGame({
-    players: [
-      { id: "p1", name: "Alice", isGM: false },
-      { id: "p2", name: "Bob", isGM: false },
-    ],
-  });
-  const familyBeasts = {
-    dataset: { familyId: "beasts", searchText: "Forest Beasts" },
-    classList: createClassList(),
-  };
-  const familyUngrouped = {
-    dataset: { familyId: "__ungrouped__", searchText: "Ungrouped" },
-    classList: createClassList(),
-  };
-  const createCard = {
-    dataset: {},
-    classList: createClassList(["is-create-card"]),
-  };
-  const creatureWolf = {
-    dataset: { searchText: "Dire Wolf", creatureType: "beast", sizeKey: "med", cr: "1", familyId: "beasts" },
-    classList: createClassList(),
-  };
-  const creatureGoblin = {
-    dataset: {
-      searchText: "Goblin Scout",
-      creatureType: "humanoid",
-      sizeKey: "sm",
-      cr: "0.25",
-      familyId: "__ungrouped__",
-    },
-    classList: createClassList(),
-  };
-  const workspace = { classList: createClassList() };
-  const searchInput = { value: "forest" };
-
-  const root = {
-    querySelector: (selector) =>
-      ({
-        ".collection-workspace": workspace,
-        ".collection-search-input": searchInput,
-        ".filter-count-badge": null,
-        ".collection-search-clear": null,
-        ".active-filter-chips": null,
-      })[selector] ?? null,
-    querySelectorAll: (selector) => {
-      if (selector === ".collection-grid-view [data-creature-entry]") return [creatureWolf, creatureGoblin];
-      if (selector === ".collection-list-view [data-creature-entry]") return [];
-      if (selector === ".collection-sort-container") return [];
-      if (selector === "[data-family-group]") return [];
-      if (selector === ".family-showcase-card:not(.is-create-card)") return [familyBeasts, familyUngrouped];
-      if (selector === ".collection-result-count") return [];
-      if (selector === ".collection-result-label") return [];
-      if (selector === ".collection-filter-panel input") return [];
-      return [];
-    },
-  };
-
-  const controller = new CollectionWorkspaceController({ element: root }, "forest");
-  controller.state.viewMode = "families";
-  controller.state.searchQuery = "forest";
-  controller.state.selectedUuid = "Actor.goblin";
-
-  controller.applyClientState();
-  assert.equal(familyBeasts.classList.contains("is-filtered-out"), false);
-  assert.equal(familyUngrouped.classList.contains("is-filtered-out"), true);
-  assert.equal(createCard.classList.contains("is-filtered-out"), false);
-  assert.equal(workspace.classList.contains("is-filtered-empty"), false);
-
-  controller.state.searchQuery = "nomatch";
-  controller.applyClientState();
-  assert.equal(familyBeasts.classList.contains("is-filtered-out"), true);
-  assert.equal(workspace.classList.contains("is-filtered-empty"), true);
-
-  controller.resetAllFiltering();
-  assert.equal(searchInput.value, "");
-  assert.equal(controller.state.searchQuery, "");
-  assert.equal(workspace.classList.contains("is-filtered-empty"), false);
-
-  await controller.setPartyTier(2);
-  assert.equal(values.bestiaryKnowledge.users.p1["Actor.goblin"].tier, 2);
-  assert.equal(values.bestiaryKnowledge.users.p2["Actor.goblin"].tier, 2);
-});
-
-test("BestiaryApp._applySearch matches mixed-case text and toggles notes empty state", () => {
-  setupGame();
-  const app = new BestiaryApp();
-  const wolfNote = { dataset: { searchText: "Dire Wolf Pack Note" }, classList: createClassList() };
-  const goblinNote = { dataset: { searchText: "Goblin Ambush" }, classList: createClassList() };
-  const clearBtn = { classList: createClassList() };
-  const scroll = { classList: createClassList() };
-  const notesFeed = {
-    classList: createClassList(),
-    querySelectorAll: (selector) => (selector === ".notes-feed-item" ? [wolfNote, goblinNote] : []),
-  };
-
-  app.element = {
-    querySelector: (selector) =>
-      ({
-        ".library-search-clear": clearBtn,
-        ".library-scroll": scroll,
-        ".library-search-results, .library-creature-results": null,
-        ".library-notes-feed": notesFeed,
-      })[selector] ?? null,
-    querySelectorAll: (selector) => (selector === "[data-search-text]" ? [wolfNote, goblinNote] : []),
-  };
-
-  app._searchQuery = "wolf";
-  app._applySearch();
-  assert.equal(wolfNote.classList.contains("is-filtered-out"), false);
-  assert.equal(goblinNote.classList.contains("is-filtered-out"), true);
-  assert.equal(notesFeed.classList.contains("is-empty"), false);
-  assert.equal(clearBtn.classList.contains("is-visible"), true);
-
-  app._searchQuery = "absent";
-  app._applySearch();
-  assert.equal(notesFeed.classList.contains("is-empty"), true);
+  await controller.toggleLockByUuid("Actor.goblin", true);
+  assert.equal(
+    values.bestiaryData.sections[0].creatures.find((entry) => entry.uuid === "Actor.goblin").locked,
+    true,
+  );
 });
 
 test("Minimize CSS guards and viewport ceilings hold across styles", () => {

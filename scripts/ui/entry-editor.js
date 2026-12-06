@@ -19,31 +19,8 @@ export class BestiaryEntryEditor extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "bestiary-entry-editor-{id}",
     classes: ["bestiary-journal", "bestiary-app", "bestiary-entry-editor"],
-    tag: "form",
     window: { title: "BESTIARY.Entry.Title", icon: "fa-solid fa-sliders", resizable: true },
     position: { width: 720, height: "auto" },
-    form: {
-      handler: function (event, form, formData) {
-        return this._onFormSubmit(event, form, formData);
-      },
-      submitOnChange: false,
-      // Closed by the handler once the change is saved, so a refused save keeps the draft.
-      closeOnSubmit: false,
-    },
-    actions: {
-      setImageSource: function (event, target) {
-        this._onSetImageSource(event, target);
-      },
-      setFit: function (event, target) {
-        this._onSetFit(event, target);
-      },
-      centerFocus: function () {
-        this._setFocus(50, 50);
-      },
-      suggestDc: function () {
-        this._onSuggestDc();
-      },
-    },
   };
 
   constructor(options = {}) {
@@ -120,21 +97,9 @@ export class BestiaryEntryEditor extends ApplicationV2 {
     return replaceSvelteHTML(this, result, content);
   }
 
-  _onFirstRender(context, options) {
-    super._onFirstRender(context, options);
-    if (this._svelteMount) return;
-    // The outer form survives re-renders; bind field tracking once and preserve draft edits.
-    this.element.addEventListener("change", () => this._captureForm());
-  }
-
   _onRender(context, options) {
     super._onRender(context, options);
-    if (this._svelteMount) {
-      stampTheme(this.element);
-      return;
-    }
-    if (context.error) return;
-    this._activateFocusPicker();
+    stampTheme(this.element);
   }
 
   _onClose(options) {
@@ -188,139 +153,8 @@ export class BestiaryEntryEditor extends ApplicationV2 {
       else if (result) ui.notifications.warn(localize("BESTIARY.Lock.Blocked"));
     } finally {
       this._saving = false;
-      if (this.rendered && this._svelteMount) this.render();
+      if (this.rendered) this.render();
     }
-  }
-
-  _captureForm() {
-    const form = this.element;
-    if (!this._draft || !form?.querySelector) return;
-    const value = (name) => form.querySelector(`[name="${name}"]`);
-    this._draft.familyId = value("familyId")?.value || null;
-    const dc = value("dc")?.value;
-    this._draft.research.dc = dc === "" || dc === undefined ? null : Number(dc);
-    this._draft.research.skills = [...form.querySelectorAll('[name="skills"]:checked')].map(
-      (input) => input.value,
-    );
-    this._draft.hidden = !!value("hidden")?.checked;
-    this._draft.locked = !!value("locked")?.checked;
-  }
-
-  /** Click or drag on the preview to place the focal point. */
-  _activateFocusPicker() {
-    const stage = this.element.querySelector(".entry-focus-stage");
-    if (!stage) return;
-    let dragging = false;
-
-    const apply = (event) => {
-      const bounds = stage.getBoundingClientRect();
-      const x = ((event.clientX - bounds.left) / bounds.width) * 100;
-      const y = ((event.clientY - bounds.top) / bounds.height) * 100;
-      this._setFocus(x, y);
-    };
-
-    stage.addEventListener("pointerdown", (event) => {
-      dragging = true;
-      stage.setPointerCapture(event.pointerId);
-      apply(event);
-    });
-    stage.addEventListener("pointermove", (event) => {
-      if (dragging) apply(event);
-    });
-    stage.addEventListener("pointerup", (event) => {
-      dragging = false;
-      stage.releasePointerCapture(event.pointerId);
-    });
-    stage.addEventListener("pointercancel", () => {
-      dragging = false;
-    });
-  }
-
-  _setFocus(x, y) {
-    const focusX = Math.max(0, Math.min(100, Math.round(x)));
-    const focusY = Math.max(0, Math.min(100, Math.round(y)));
-    this._draft.image.focusX = focusX;
-    this._draft.image.focusY = focusY;
-    this._draft.image.fit = "cover";
-    this._syncPreview();
-  }
-
-  _onSetImageSource(event, target) {
-    this._draft.image.source = target.dataset.source === "token" ? "token" : "portrait";
-    for (const button of this.element.querySelectorAll("[data-source]")) {
-      const active = button.dataset.source === this._draft.image.source;
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-pressed", String(active));
-    }
-    this._syncPreview();
-  }
-
-  _onSetFit(event, target) {
-    this._draft.image.fit = target.dataset.fit === "cover" ? "cover" : "contain";
-    this._syncPreview();
-  }
-
-  _syncPreview() {
-    const preview = buildImageView(this._draft, this._creature ?? {});
-    const frame = this.element.querySelector(".entry-focus-stage .bestiary-frame");
-    const image = this.element.querySelector(".entry-focus-stage .bestiary-frame img");
-    const dot = this.element.querySelector(".entry-focus-dot");
-
-    if (frame) frame.className = preview.frameClass;
-    if (image) {
-      image.setAttribute("style", preview.imageStyle);
-      if (image.getAttribute("src") !== preview.src) image.src = preview.src;
-    }
-    if (dot) {
-      dot.style.left = `${preview.focusX}%`;
-      dot.style.top = `${preview.focusY}%`;
-      dot.classList.toggle("is-active", preview.fit === "cover");
-    }
-    for (const button of this.element.querySelectorAll("[data-fit]")) {
-      const active = button.dataset.fit === preview.fit;
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-pressed", String(active));
-    }
-  }
-
-  _onSuggestDc() {
-    const input = this.element.querySelector('input[name="dc"]');
-    if (input) input.value = String(suggestResearchDc(this._creature?.cr));
-    this._captureForm();
-  }
-
-  async _onFormSubmit(event, form, formData) {
-    const data = foundry.utils.expandObject(formData.object);
-    const skills = [].concat(data.skills ?? []).filter(Boolean);
-    const wasLocked = !!this.entry?.locked;
-    const wantsLocked = !!data.locked;
-    const patch = {
-      familyId: data.familyId || null,
-      hidden: !!data.hidden,
-      image: {
-        source: this._draft.image.source,
-        fit: this._draft.image.fit,
-        focusX: this._draft.image.focusX,
-        focusY: this._draft.image.focusY,
-      },
-      research: {
-        dc: data.dc === "" || data.dc === null || data.dc === undefined ? null : Number(data.dc),
-        skills,
-      },
-    };
-
-    // A locked entry refuses edits, so lift the lock around the update and
-    // put it back even if the update itself is rejected.
-    if (wasLocked && !(await this._setLock(false))) return;
-    const result = await runCommand({
-      type: BESTIARY_COMMANDS.UPDATE_CREATURE_ENTRY,
-      sectionId: this.sectionId,
-      uuid: this.uuid,
-      patch,
-    });
-    if (wantsLocked) await this._setLock(true);
-    if (result?.changed) await this.close();
-    else if (result) ui.notifications.warn(localize("BESTIARY.Lock.Blocked"));
   }
 
   async _setLock(locked) {

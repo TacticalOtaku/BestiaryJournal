@@ -1,55 +1,5 @@
 import { stampTheme } from "../foundry/theme-root.js";
 
-const disclosureAnimations = new WeakMap();
-const motionQuery = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
-
-/** The motion level stamped on the element's window (theme-root.js), or the OS preference before stamping. */
-function motionLevel(element) {
-  return element?.closest?.("[data-motion]")?.dataset.motion ?? (motionQuery?.matches ? "off" : "full");
-}
-
-export function animateDisclosure(element, expanded) {
-  if (!element) return;
-  disclosureAnimations.get(element)?.cancel();
-
-  const level = motionLevel(element);
-  if (level === "off" || typeof element.animate !== "function") {
-    element.classList.toggle("is-collapsed", !expanded);
-    return;
-  }
-  if (!expanded && element.classList?.contains?.("is-collapsed")) return;
-
-  // Compositor-only disclosure (opacity + subtle translateY in full mode, opacity-only in reduced).
-  const useTransform = level === "full";
-  if (expanded) element.classList.remove("is-collapsed");
-
-  const keyframes = expanded
-    ? [
-        { opacity: 0, ...(useTransform ? { transform: "translateY(-4px)" } : {}) },
-        { opacity: 1, ...(useTransform ? { transform: "translateY(0)" } : {}) },
-      ]
-    : [
-        { opacity: 1, ...(useTransform ? { transform: "translateY(0)" } : {}) },
-        { opacity: 0, ...(useTransform ? { transform: "translateY(-4px)" } : {}) },
-      ];
-
-  const animation = element.animate(keyframes, {
-    duration: expanded ? 220 : 140,
-    easing: expanded ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.4, 0, 1, 1)",
-  });
-
-  disclosureAnimations.set(element, animation);
-  animation.onfinish = () => {
-    if (disclosureAnimations.get(element) !== animation) return;
-    element.classList.toggle("is-collapsed", !expanded);
-    disclosureAnimations.delete(element);
-  };
-  animation.oncancel = () => {
-    if (disclosureAnimations.get(element) !== animation) return;
-    disclosureAnimations.delete(element);
-  };
-}
-
 /**
  * Accessible arrow-key navigation for `[role="tablist"]` bars whose tabs stay
  * manually activated on Enter/Space/click so re-renders only run on selection.
@@ -76,7 +26,7 @@ export function activateTablistKeyboard(root) {
 /**
  * Lightweight right-click menu shared by the library, collection views and actor hooks.
  * Accepts Foundry v14 `{ label, icon, onClick, visible, danger, disabled }` entries
- * (and legacy `{ name, callback }` aliases) or `{ separator: true }`.
+ * or `{ separator: true }`.
  */
 let closeOpenMenu = null;
 
@@ -129,12 +79,12 @@ export function showContextMenu(event, items) {
     icon.className = item.icon?.includes(" ") ? item.icon : `fa-solid ${item.icon}`;
     icon.setAttribute("aria-hidden", "true");
     const label = document.createElement("span");
-    label.textContent = item.label ?? item.name ?? "";
+    label.textContent = item.label ?? "";
     row.append(icon, label);
     row.addEventListener("click", (clickEvent) => {
       if (item.disabled) return;
       close();
-      (item.onClick ?? item.callback)?.(clickEvent);
+      item.onClick?.(clickEvent);
     });
     list.appendChild(row);
   }

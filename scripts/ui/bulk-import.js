@@ -22,23 +22,6 @@ export class BestiaryBulkImport extends ApplicationV2 {
     tag: "div",
     window: { title: "BESTIARY.Import.Title", icon: "fa-solid fa-layer-group", resizable: true },
     position: { width: 880, height: 700 },
-    actions: {
-      selectSource: function (event, target) {
-        this._onSelectSource(event, target);
-      },
-      toggleAll: function (event, target) {
-        this._onToggleAll(event, target);
-      },
-      importSelected: function () {
-        this._onImport();
-      },
-      closeDialog: function () {
-        this.close();
-      },
-      clearBulkSearch: function () {
-        this._clearSearch();
-      },
-    },
   };
 
   constructor(options = {}) {
@@ -50,9 +33,6 @@ export class BestiaryBulkImport extends ApplicationV2 {
     this._selected = new Set();
     this._loading = false;
     this._loaded = false;
-    this._query = "";
-    this._crMin = "";
-    this._crMax = "";
     this._copyToWorld = false;
     this._importing = false;
     this._svelteMount = null;
@@ -75,11 +55,8 @@ export class BestiaryBulkImport extends ApplicationV2 {
       isCompendium: this._sourceId !== "world",
       copyToWorld: this._copyToWorld,
       entries: this._entries,
-      selectedCount: this._selected.size,
-      totalCount: this._entries.length,
       loading: this._loading,
       importing: Boolean(this._importing),
-      sectionName: section?.name ?? "",
       sectionImg: section?.image ?? section?.img ?? "",
       families: [
         { id: "", name: localize("BESTIARY.Families.None"), selected: !this.familyId },
@@ -89,9 +66,6 @@ export class BestiaryBulkImport extends ApplicationV2 {
           selected: family.id === this.familyId,
         })),
       ],
-      query: this._query,
-      crMin: this._crMin,
-      crMax: this._crMax,
     };
   }
 
@@ -183,12 +157,7 @@ export class BestiaryBulkImport extends ApplicationV2 {
 
   _onRender(context, options) {
     super._onRender(context, options);
-    if (this._svelteMount) {
-      stampTheme(this.element);
-      return;
-    }
-    this._activateControls();
-    this._applyFilters();
+    stampTheme(this.element);
   }
 
   _onClose(options) {
@@ -217,100 +186,10 @@ export class BestiaryBulkImport extends ApplicationV2 {
     return this._onImport();
   }
 
-  _activateControls() {
-    const root = this.element;
-    root.querySelector(".bulk-source-select")?.addEventListener("change", (event) => {
-      this._sourceId = event.currentTarget.value;
-      this._entries = [];
-      this._loaded = false;
-      this._selected.clear();
-      this.render();
-    });
-    root.querySelector(".bulk-family-select")?.addEventListener("change", (event) => {
-      this.familyId = event.currentTarget.value;
-    });
-    root.querySelector(".bulk-copy-toggle")?.addEventListener("change", (event) => {
-      this._copyToWorld = event.currentTarget.checked;
-    });
-    root.querySelector(".bulk-search-input")?.addEventListener("input", (event) => {
-      this._query = event.currentTarget.value.trim().toLocaleLowerCase();
-      this._applyFilters();
-    });
-    for (const input of root.querySelectorAll("[data-cr-bound]")) {
-      input.addEventListener("input", (event) => {
-        if (event.currentTarget.dataset.crBound === "min") this._crMin = event.currentTarget.value;
-        else this._crMax = event.currentTarget.value;
-        this._applyFilters();
-      });
-    }
-    for (const checkbox of root.querySelectorAll("input[data-entry-uuid]")) {
-      checkbox.addEventListener("change", (event) => {
-        const uuid = event.currentTarget.dataset.entryUuid;
-        event.currentTarget.checked ? this._selected.add(uuid) : this._selected.delete(uuid);
-        this._updateCounter();
-      });
-    }
-  }
-
-  _clearSearch() {
-    const input = this.element?.querySelector(".bulk-search-input");
-    if (!input) return;
-    input.value = "";
-    this._query = "";
-    this._applyFilters();
-    input.focus();
-  }
-
-  _applyFilters() {
-    const min = this._crMin === "" ? -Infinity : Number(this._crMin);
-    const max = this._crMax === "" ? Infinity : Number(this._crMax);
-    let visible = 0;
-    for (const row of this.element.querySelectorAll("[data-entry-row]")) {
-      const cr = Number(row.dataset.cr);
-      const show = (!this._query || row.dataset.searchText.includes(this._query)) && cr >= min && cr <= max;
-      row.classList.toggle("is-filtered-out", !show);
-      if (show) visible += 1;
-    }
-    this.element.querySelector(".bulk-search-clear")?.classList.toggle("is-visible", !!this._query);
-    const counter = this.element.querySelector(".bulk-visible-count");
-    if (counter) counter.textContent = String(visible);
-    this._updateCounter();
-  }
-
-  _updateCounter() {
-    const counter = this.element?.querySelector(".bulk-selected-count");
-    if (counter) counter.textContent = String(this._selected.size);
-    const button = this.element?.querySelector("[data-action='importSelected']");
-    if (button) button.disabled = this._selected.size === 0;
-  }
-
-  _onToggleAll(event, target) {
-    const select = target.dataset.mode !== "none";
-    for (const checkbox of this.element.querySelectorAll("input[data-entry-uuid]")) {
-      const row = checkbox.closest("[data-entry-row]");
-      if (checkbox.disabled || row?.classList.contains("is-filtered-out")) continue;
-      checkbox.checked = select;
-      select
-        ? this._selected.add(checkbox.dataset.entryUuid)
-        : this._selected.delete(checkbox.dataset.entryUuid);
-    }
-    this._updateCounter();
-  }
-
-  _onSelectSource(event, target) {
-    this._sourceId = target.dataset.sourceId;
-    this._entries = [];
-    this._loaded = false;
-    this._selected.clear();
-    this.render();
-  }
-
   async _onImport() {
     if (!this._selected.size || this._importing) return;
     this._importing = true;
-    const button = this.element?.querySelector("[data-action='importSelected']");
-    if (button) button.disabled = true;
-    if (this._svelteMount && this.rendered) this.render();
+    if (this.rendered) this.render();
     try {
       const chosen = this._entries.filter((entry) => this._selected.has(entry.uuid));
       const prepared =
@@ -340,10 +219,7 @@ export class BestiaryBulkImport extends ApplicationV2 {
       this.close();
     } finally {
       this._importing = false;
-      if (this.rendered) {
-        if (this._svelteMount) this.render();
-        else this._updateCounter();
-      }
+      if (this.rendered) this.render();
     }
   }
 

@@ -7,7 +7,6 @@ import {
   getCreatureCollections,
   getEntryContexts,
   getKnowledgeRecord,
-  getUserTier,
   isCreatureLocked,
   selectEntryContext,
 } from "../core/bestiary-domain.js";
@@ -53,8 +52,7 @@ import {
 import { confirmDialog, getPlayerUsers, localize, resolveUuid } from "../foundry/foundry-runtime.js";
 import { BestiaryEntryEditor } from "./entry-editor.js";
 import { buildStatblock, buildTierSteps } from "./creature-statblock.js";
-import { activateTablistKeyboard, animateDisclosure } from "./ui-effects.js";
-import { bindArtwork } from "./artwork.js";
+import { activateTablistKeyboard } from "./ui-effects.js";
 import { markSeen } from "../foundry/knowledge-watch.js";
 import { log } from "../core/logger.js";
 import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./svelte-bridge.js";
@@ -75,20 +73,11 @@ export class BestiaryCreatureView extends ApplicationV2 {
       openSheet: function () {
         this._onOpenSheet();
       },
-      expandItem: function (event, target) {
-        this._onExpandItem(event, target);
-      },
-      toggleSection: function (event, target) {
-        this._onToggleSection(event, target);
-      },
       toggleFavorite: function () {
         this._onToggleFavorite();
       },
       sendToChat: function () {
         this._onSendToChat();
-      },
-      setRail: function (event, target) {
-        this._onSetRail(event, target);
       },
       setCommentChannel: function (event, target) {
         this._onSetCommentChannel(event, target);
@@ -116,9 +105,6 @@ export class BestiaryCreatureView extends ApplicationV2 {
       },
       runResearch: function (event, target) {
         this._onRunResearch(event, target);
-      },
-      bumpTier: function (event, target) {
-        this._onBumpTier(event, target);
       },
       setPartyTier: function (event, target) {
         this._onSetPartyTier(event, target);
@@ -360,24 +346,15 @@ export class BestiaryCreatureView extends ApplicationV2 {
 
   _onRender(context, options) {
     super._onRender(context, options);
-    this._disposeArtwork?.();
     BestiaryCreatureView._instances.add(this);
     this._syncWindowTitle();
     if (context.error) return;
-    if (this._svelteMount) {
-      stampTheme(this.element);
-    } else {
-      this._activateCommentEditor();
-      this._syncCommentSubmitState();
-      this._activateGmControls();
-    }
+    stampTheme(this.element);
     activateTablistKeyboard(this.element);
-    this._disposeArtwork = bindArtwork(this.element);
   }
 
   _onClose(options) {
     destroySvelteView(this);
-    this._disposeArtwork?.();
     super._onClose(options);
     BestiaryCreatureView._instances.delete(this);
   }
@@ -434,45 +411,6 @@ export class BestiaryCreatureView extends ApplicationV2 {
     if (title instanceof HTMLElement) title.textContent = this.title;
   }
 
-  _activateCommentEditor() {
-    const input = this.element.querySelector(".comment-composer-input");
-    if (!input) return;
-    input.value = this._commentDraft;
-    input.addEventListener("input", (event) => {
-      this._commentDraft = event.currentTarget.value;
-      this._commentDraftRevision++;
-    });
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        this._onSubmitComment();
-      }
-    });
-  }
-
-  _activateGmControls() {
-    if (!game.user.isGM) return;
-
-    for (const select of this.element.querySelectorAll("[data-item-tier]")) {
-      select.addEventListener("change", (event) => this._onSetItemTier(event.currentTarget));
-    }
-    for (const select of this.element.querySelectorAll("[data-block-tier]")) {
-      select.addEventListener("change", (event) => this._onSetBlockTier(event.currentTarget));
-    }
-    for (const select of this.element.querySelectorAll("[data-user-tier]")) {
-      select.addEventListener("change", (event) => {
-        setKnowledgeTier(
-          this.actorUuid,
-          event.currentTarget.dataset.userTier,
-          Number(event.currentTarget.value),
-        );
-      });
-    }
-    this.element.querySelector(".preview-as-select")?.addEventListener("change", (event) => {
-      this._onSetPreview(event.currentTarget.value);
-    });
-  }
-
   // ── Actions ──
 
   async _onOpenSheet() {
@@ -484,15 +422,6 @@ export class BestiaryCreatureView extends ApplicationV2 {
   async _onToggleFavorite() {
     await toggleFavoriteCreature(this.actorUuid);
     await this._refreshPreservingScroll();
-  }
-
-  async _onSetRail(event, target) {
-    const rail = target.dataset.rail;
-    if (!["knowledge", "comments", "config"].includes(rail)) return;
-    const isKeyboard = event?.detail === 0;
-    this._rail = rail;
-    await this.render();
-    if (isKeyboard) this.element?.querySelector(`.rail-tabs [data-rail="${rail}"]`)?.focus();
   }
 
   /** "Preview as" is one client preference, so every open card follows it. */
@@ -574,12 +503,7 @@ export class BestiaryCreatureView extends ApplicationV2 {
         commentDraft: this._commentDraft,
       };
       this._svelteMount.update({ context: this._lastContext, app: this });
-      return;
     }
-    const button = this.element?.querySelector('[data-action="submitComment"]');
-    if (!button) return;
-    button.disabled = this._commentPending;
-    button.setAttribute("aria-busy", String(this._commentPending));
   }
 
   _onEditComment(event, target) {
@@ -654,14 +578,6 @@ export class BestiaryCreatureView extends ApplicationV2 {
       this._researchPending = false;
       if (target.isConnected) target.disabled = false;
     }
-  }
-
-  async _onBumpTier(event, target) {
-    if (!game.user.isGM) return;
-    const userId = target.dataset.userId;
-    const delta = Number(target.dataset.delta ?? 1);
-    const current = getUserTier(getBestiaryKnowledge(), userId, this.actorUuid, getWorldMaxResearchTier());
-    await setKnowledgeTier(this.actorUuid, userId, current + delta);
   }
 
   async _onSetPartyTier(event, target) {
@@ -755,48 +671,9 @@ export class BestiaryCreatureView extends ApplicationV2 {
     await postCreatureToChat({ uuid: this.actorUuid, sectionId: this.sectionId, viewer: effective });
   }
 
-  // ── Disclosure ──
+  // ── Refresh ──
 
-  _onExpandItem(event, target) {
-    if (event.target.closest("select, .item-tier-control")) return;
-    const itemElement = target.closest("[data-item-key]");
-    const itemKey = itemElement?.dataset.itemKey;
-    if (!itemKey) return;
-    this._expandedItems.has(itemKey) ? this._expandedItems.delete(itemKey) : this._expandedItems.add(itemKey);
-    this._toggleItemElement(itemElement, this._expandedItems.has(itemKey));
-  }
-
-  _onToggleSection(event, target) {
-    const sectionKey = target.dataset.sectionKey;
-    if (!sectionKey) return;
-    this._expandedSections.has(sectionKey)
-      ? this._expandedSections.delete(sectionKey)
-      : this._expandedSections.add(sectionKey);
-    this._toggleSectionElement(sectionKey, this._expandedSections.has(sectionKey));
-  }
-
-  _toggleItemElement(itemElement, expanded) {
-    const body = itemElement?.querySelector(".creature-item-body");
-    const toggle = itemElement?.querySelector(".creature-item-toggle");
-    const icon = itemElement?.querySelector(".creature-item-chevron");
-    itemElement?.classList.toggle("is-expanded", expanded);
-    toggle?.setAttribute("aria-expanded", String(expanded));
-    animateDisclosure(body, expanded);
-    icon?.classList.toggle("fa-chevron-up", expanded);
-    icon?.classList.toggle("fa-chevron-down", !expanded);
-  }
-
-  _toggleSectionElement(sectionKey, expanded) {
-    const section = this.element?.querySelector(`[data-content-section="${sectionKey}"]`);
-    section?.classList.toggle("is-expanded", expanded);
-    section?.querySelector(".section-toggle")?.setAttribute("aria-expanded", String(expanded));
-    animateDisclosure(section?.querySelector(".accordion-section-body"), expanded);
-    const icon = section?.querySelector(".section-chevron");
-    icon?.classList.toggle("fa-chevron-up", expanded);
-    icon?.classList.toggle("fa-chevron-down", !expanded);
-  }
-
-  /** Scroll offsets survive render via `PARTS.creature.scrollable`. */
+  /** Scroll offsets survive render via Svelte state. */
   _refreshPreservingScroll() {
     return this.render();
   }

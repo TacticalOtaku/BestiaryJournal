@@ -1,10 +1,9 @@
-/* Bestiary Journal — tokens. Type, palettes, accents. Listed first in module.json. */
+/* Bestiary Journal — tokens. Type and palettes. Listed first in module.json. */
 
-/* Bestiary Journal — the window design system.
-   Palettes, accents, type and motion follow the AIM Visual Identity ("Nocturne & Parchment"): «Ночь» is the
-   default, «Пергамент» overrides every colour, and the six accents are named so each theme keeps its own value.
-   Tokens live on the window root, never on :root; foundry/theme-root.js stamps data-theme, data-accent and
-   data-motion on it. Text and tier colours reach 4.5:1 on every surface in both themes
+/* Bestiary Journal — shared window tokens.
+   «Ночь» is the default palette, «Пергамент» overrides it when Foundry uses light mode.
+   Tokens live on the window root, never on :root; foundry/theme-root.js stamps data-theme and
+   data-motion on it. Text colours reach 4.5:1 on every surface in both themes
    (tests/theme-contrast.test.js), so every colour below stays a plain hex. */
 
 /* Unified bi-script typography: Onest (OFL, assets/fonts, copied from AIM) for both Latin and Cyrillic, UI and
@@ -145,59 +144,20 @@
   /* surfaces: deep obsidian archival palette */
   --suite-bg: #0b0d12;
   --suite-surface: #12151d;
-  --suite-raised: #181c27;
-  --suite-sunken: #090b10;
   --suite-border: rgb(242 236 224 / 9%);
-  --suite-border-strong: rgb(242 236 224 / 19%);
   --suite-hover: rgb(242 236 224 / 6%);
-  --suite-scrim: rgb(5 6 10 / 64%);
   /* text */
   --suite-text: #f3f1ec;
   --suite-muted: #b6b3ac;
-  --suite-subtle: #96938c;
   /* meaning */
   --suite-danger: #ea7670;
-  --suite-positive: #62c78e;
-  --suite-warning: #eab450;
-  /* the research ladder, carried across every screen */
-  --tier-unknown: #b8b2a7;
-  --tier-rumors: #d8955a;
-  --tier-studied: #63b3c2;
-  --tier-mastered: #deb062;
-  --tier-never: #ea7670;
-  /* accents, picked by name (data-accent) */
-  --acc-brass: #c8c2b6;
-  --acc-embers: #e5784f;
-  --acc-arcane: #a486ff;
-  --acc-forest: #63c393;
-  --acc-frost: #72baea;
-  --acc-rose: #e37fa4;
-  --suite-accent: var(--acc-brass);
-  --suite-on-accent: #141311;
-  --suite-accent-bright: color-mix(in oklab, var(--suite-accent) 85%, white);
-  --suite-accent-soft: color-mix(in oklab, var(--suite-accent) 12%, transparent);
-  --suite-accent-line: color-mix(in oklab, var(--suite-accent) 34%, transparent);
-  /* shape & archival depth */
-  --suite-radius-sm: 8px;
-  --suite-radius: 12px;
-  --suite-radius-lg: 16px;
-  --suite-shadow-card: 0 1px 0 rgb(255 255 255 / 4.5%) inset, 0 2px 6px rgb(0 0 0 / 24%);
-  --suite-shadow-1: 0 1px 0 rgb(255 255 255 / 5%) inset, 0 10px 26px rgb(0 0 0 / 40%);
-  --suite-shadow: 0 1px 0 rgb(255 255 255 / 6%) inset, 0 22px 48px rgb(0 0 0 / 58%);
-  --suite-shadow-cover: 0 26px 48px -14px rgb(0 0 0 / 78%), 0 10px 20px -8px rgb(0 0 0 / 52%);
-  --suite-shadow-cover-hover: 0 36px 68px -14px rgb(0 0 0 / 88%), 0 14px 28px -8px rgb(0 0 0 / 62%);
   /* modern Cyrillic type stack: Unbounded (display) + Onest (UI/body) + JetBrains Mono (stats) */
   --suite-font-body: "Bestiary Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --suite-font-display: "Bestiary Unbounded", "Bestiary Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --suite-font-display:
+    "Bestiary Unbounded", "Bestiary Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
   --suite-font-mono: "Bestiary JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   /* motion */
   --suite-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --suite-ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --suite-ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --suite-fast: 140ms;
-  --suite-normal: 240ms;
-  --suite-slow: 420ms;
-  --suite-art-duration: 700ms;
   color-scheme: dark;
   color: var(--suite-text);
 }
@@ -206,50 +166,9 @@
   color-scheme: light;
   --suite-bg: #f4f1ea;
   --suite-surface: #fcfaf5;
-  --suite-raised: #ffffff;
-  --suite-sunken: #ebe6db;
   --suite-border: rgb(30 26 20 / 10%);
-  --suite-border-strong: rgb(30 26 20 / 22%);
   --suite-hover: rgb(30 26 20 / 6%);
-  --suite-scrim: rgb(30 24 14 / 32%);
   --suite-text: #1a1815;
   --suite-muted: #4a443b;
-  --suite-subtle: #665f54;
   --suite-danger: #a1231c;
-  --suite-positive: #1e5e3a;
-  --suite-warning: #6f4e13;
-  --tier-unknown: #5c5446;
-  --tier-rumors: #8a4513;
-  --tier-studied: #1e5f59;
-  --tier-mastered: #6f4f12;
-  --tier-never: #a1231c;
-  --acc-brass: #544e46;
-  --acc-embers: #903819;
-  --acc-arcane: #562cd4;
-  --acc-forest: #1f5e3e;
-  --acc-frost: #175783;
-  --acc-rose: #a01c4c;
-  --suite-on-accent: #fffaf0;
-  --suite-accent-bright: color-mix(in oklab, var(--suite-accent) 82%, black);
-  --suite-shadow-card: 0 1px 0 rgb(255 255 255 / 72%) inset, 0 1px 3px rgb(30 24 14 / 8%);
-  --suite-shadow-1: 0 1px 0 rgb(255 255 255 / 78%) inset, 0 6px 18px rgb(30 24 14 / 12%);
-  --suite-shadow: 0 16px 36px rgb(30 24 14 / 20%);
-  --suite-shadow-cover: 0 22px 40px -12px rgb(32 24 14 / 26%), 0 8px 16px -6px rgb(32 24 14 / 14%);
-  --suite-shadow-cover-hover: 0 32px 58px -12px rgb(32 24 14 / 36%), 0 12px 24px -8px rgb(32 24 14 / 18%);
-}
-
-.bestiary-app[data-accent="embers"] {
-  --suite-accent: var(--acc-embers);
-}
-.bestiary-app[data-accent="arcane"] {
-  --suite-accent: var(--acc-arcane);
-}
-.bestiary-app[data-accent="forest"] {
-  --suite-accent: var(--acc-forest);
-}
-.bestiary-app[data-accent="frost"] {
-  --suite-accent: var(--acc-frost);
-}
-.bestiary-app[data-accent="rose"] {
-  --suite-accent: var(--acc-rose);
 }
