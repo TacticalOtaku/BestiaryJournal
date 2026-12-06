@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.3
+
+### Changed
+
+- **Bundle & Codebase Cleanup**: Removed leftover Handlebars DOM fallback branches, unused actions, and dead context builders across the ApplicationV2 shells after the Svelte 5 migration, reducing the production bundle from `738.09 kB` to `673.25 kB`.
+- **Documentation Sync**: Removed the discontinued `openGuide()` entry from [API.md](API.md) and updated [docs/architecture.md](docs/architecture.md) to reflect the `src/` Svelte 5 layout and current stylesheets.
+
+### Removed
+
+- **Unused Legacy Assets & Keys**: Removed the unused `scripts/ui/artwork.js` `.bestiary-art` binder, obsolete `libraryViewMode` and `collapsedFamilies` settings, unused theme/accent CSS variables in `styles/tokens.css`, and 80 unused localization keys from `lang/en.json` and `lang/ru.json`.
+
+### Validation
+
+- 193 automated unit tests pass, together with Vite production build, ESLint (`0` errors/warnings), project/manifest/locale validation, and release archive packaging.
+
 ## 0.8.2
 
 ### Fixed
