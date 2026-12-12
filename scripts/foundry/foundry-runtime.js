@@ -2,6 +2,14 @@ export function resolveUuid(uuid) {
   return globalThis.fromUuid(uuid);
 }
 
+export function resolveUuidSync(uuid) {
+  try {
+    return globalThis.fromUuidSync?.(uuid) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function localize(key) {
   return game.i18n.localize(key);
 }

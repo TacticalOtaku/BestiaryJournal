@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.4
+
+### Fixed
+
+- **Actor & Token Resolution for Bestiary Creatures**: Resolved unlinked scene tokens (`baseActor` / `actorId`) and world actor copies of compendium creatures (`_stats.compendiumSource` / `flags.core.sourceId`, including sibling world copies) to their canonical Bestiary entry across Token HUD chat sharing, actor context menus, chat card hydration/links, encounter reveal, and `game.bestiaryJournal` API helpers. The Token HUD button now appears only for NPCs tracked in the Bestiary, preventing broken unopenable chat cards for untracked actors.
+- **Keybind `bringToFront()` Crash on First Open**: Awaited `this.mainApp.render({ force: true })` in `api.open()` and guarded `bringToFront()` calls against `element === null` across `BestiaryApp`, `BestiaryKnowledgeBoard`, and `api.js`, fixing `TypeError: Cannot read properties of null (reading 'style')` when opening the Bestiary via keybinding (`toggle()`).
+
+### Validation
+
+- 198 automated unit tests pass, together with Vite production build, ESLint (`0` errors/warnings), project/manifest/locale validation, and release archive packaging.
+
 ## 0.8.3
 
 ### Changed

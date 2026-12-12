@@ -50,7 +50,7 @@ export class BestiaryApp extends ApplicationV2 {
     this._collection.setSection(sectionId);
     await this.render({ force: true });
     if (this.minimized) await this.maximize?.();
-    this.bringToFront?.();
+    if (this.element !== null) this.bringToFront?.();
     return this;
   }
 

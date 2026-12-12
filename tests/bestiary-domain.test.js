@@ -10,6 +10,7 @@ import {
   isCreatureLocked,
   getUserTier,
   normalizeBestiaryData,
+  resolveBestiaryUuid,
   selectComments,
   selectEntryContext,
   selectVisibleCreatureEntries,
@@ -707,4 +708,86 @@ test("custom maxTier lets research rolls and sharing advance up to tier 5 and RE
   assert.deepEqual(wolfEntry.itemTiers, { "actions:bite": 4 });
   assert.equal(getUserTier(remapped.state.knowledge, "p1", "Actor.wolf", 5), 5);
   assert.equal(getUserTier(remapped.state.knowledge, "p2", "Actor.wolf", 5), 5);
+});
+
+test("resolveBestiaryUuid matches direct entries, unlinked tokens, and compendium copies", () => {
+  const data = normalizeBestiaryData({
+    sections: [
+      {
+        id: "undead",
+        name: "Undead",
+        sort: 1,
+        creatures: [
+          { uuid: "Compendium.dnd5e.monsters.Actor.drowned" },
+          { uuid: "Actor.worldZombie" },
+        ],
+      },
+    ],
+  });
+
+  const actors = new Map([
+    [
+      "Actor.importedDrowned",
+      {
+        uuid: "Actor.importedDrowned",
+        _stats: { compendiumSource: "Compendium.dnd5e.monsters.Actor.drowned" },
+      },
+    ],
+    [
+      "Actor.worldZombie",
+      {
+        uuid: "Actor.worldZombie",
+        _stats: { compendiumSource: "Compendium.dnd5e.monsters.Actor.zombie" },
+      },
+    ],
+    [
+      "Actor.secondZombie",
+      {
+        uuid: "Actor.secondZombie",
+        flags: { core: { sourceId: "Compendium.dnd5e.monsters.Actor.zombie" } },
+      },
+    ],
+    [
+      "Actor.stranger",
+      {
+        uuid: "Actor.stranger",
+        _stats: { compendiumSource: "Compendium.dnd5e.monsters.Actor.ghoul" },
+      },
+    ],
+  ]);
+  const getActor = (uuid) => actors.get(uuid) ?? null;
+
+  assert.equal(
+    resolveBestiaryUuid(data, "Compendium.dnd5e.monsters.Actor.drowned", { getActor }),
+    "Compendium.dnd5e.monsters.Actor.drowned",
+  );
+  assert.equal(
+    resolveBestiaryUuid(data, "Actor.importedDrowned", { getActor }),
+    "Compendium.dnd5e.monsters.Actor.drowned",
+  );
+  assert.equal(
+    resolveBestiaryUuid(
+      data,
+      {
+        uuid: "Scene.1.Token.2.Actor.importedDrowned",
+        isToken: true,
+        token: { actorId: "importedDrowned", baseActor: actors.get("Actor.importedDrowned") },
+      },
+      { getActor },
+    ),
+    "Compendium.dnd5e.monsters.Actor.drowned",
+  );
+  assert.equal(
+    resolveBestiaryUuid(data, "Scene.1.Token.3.Actor.worldZombie", { getActor }),
+    "Actor.worldZombie",
+  );
+  assert.equal(
+    resolveBestiaryUuid(data, "Actor.secondZombie", { getActor }),
+    "Actor.worldZombie",
+  );
+  assert.equal(
+    resolveBestiaryUuid(data, "Compendium.dnd5e.monsters.Actor.zombie", { getActor }),
+    "Actor.worldZombie",
+  );
+  assert.equal(resolveBestiaryUuid(data, "Actor.stranger", { getActor }), null);
 });

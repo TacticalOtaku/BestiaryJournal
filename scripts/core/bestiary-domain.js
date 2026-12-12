@@ -295,6 +295,62 @@ export function getEntryContexts(data, uuid) {
   return contexts;
 }
 
+function parseTokenActorUuid(uuid) {
+  if (typeof uuid !== "string") return null;
+  const match = /^Scene\.[^.]+\.Token\.[^.]+\.Actor\.([^.]+)$/.exec(uuid);
+  return match ? `Actor.${match[1]}` : null;
+}
+
+function compendiumSourceOf(doc) {
+  return doc?._stats?.compendiumSource ?? doc?.flags?.core?.sourceId ?? null;
+}
+
+/**
+ * Resolves a creature UUID or Actor-like document (including unlinked tokens
+ * and world actors imported from a compendium) to the matching entry UUID in
+ * the bestiary, preserving display-order priority across collections.
+ */
+export function resolveBestiaryUuid(data, target, { getActor = null } = {}) {
+  if (!target) return null;
+  const directUuid = typeof target === "string" ? target : (target.uuid ?? null);
+  if (directUuid && getEntryContexts(data, directUuid).length > 0) return directUuid;
+
+  const tokenActorUuid = parseTokenActorUuid(directUuid);
+  if (tokenActorUuid && getEntryContexts(data, tokenActorUuid).length > 0) return tokenActorUuid;
+
+  let doc = typeof target === "object" ? target : null;
+  if (!doc && getActor && directUuid && !directUuid.startsWith("Compendium.")) {
+    doc = getActor(directUuid) ?? (tokenActorUuid ? getActor(tokenActorUuid) : null);
+  }
+
+  if (doc?.isToken) {
+    const tokenActorId = doc.token?.actorId ?? null;
+    const base =
+      doc.token?.baseActor ?? (tokenActorId && getActor ? getActor(`Actor.${tokenActorId}`) : null);
+    if (base?.uuid && getEntryContexts(data, base.uuid).length > 0) return base.uuid;
+    if (tokenActorId && getEntryContexts(data, `Actor.${tokenActorId}`).length > 0) {
+      return `Actor.${tokenActorId}`;
+    }
+    if (base) doc = base;
+  }
+
+  const sourceUuid = compendiumSourceOf(doc);
+  if (sourceUuid && getEntryContexts(data, sourceUuid).length > 0) return sourceUuid;
+
+  const compendiumUuid = sourceUuid ?? (directUuid?.startsWith("Compendium.") ? directUuid : null);
+  if (compendiumUuid && getActor) {
+    for (const section of (data?.sections ?? []).toSorted((left, right) => left.sort - right.sort)) {
+      for (const entry of section.creatures) {
+        if (!entry.uuid.startsWith("Actor.")) continue;
+        const entrySource = compendiumSourceOf(getActor(entry.uuid));
+        if (entrySource === compendiumUuid) return entry.uuid;
+      }
+    }
+  }
+
+  return null;
+}
+
 /**
  * The (section, entry) pair a viewer should read a creature through: the
  * preferred collection when it holds the creature and the viewer may see it

@@ -363,3 +363,39 @@ test("Window openers maximize minimized instances and switch creature rail tab c
     BestiaryCreatureView._instances.delete(fakeCreature);
   }
 });
+
+test("api.open and api.toggle wait for async render before calling bringToFront", async () => {
+  setupGame();
+  const api = createApi();
+  let bringCalls = 0;
+
+  api.mainApp = {
+    rendered: false,
+    element: null,
+    minimized: false,
+    async render() {
+      await Promise.resolve();
+      this.rendered = true;
+      this.element = { style: {} };
+      return this;
+    },
+    bringToFront() {
+      // Mirrors Foundry ApplicationV2.bringToFront accessing this.element.style
+      this.element.style.zIndex = "100";
+      bringCalls += 1;
+    },
+  };
+
+  await api.toggle();
+  assert.equal(api.mainApp.rendered, true);
+  assert.equal(bringCalls, 1);
+
+  // If element stays null (e.g. closed mid-render), bringToFront is skipped safely.
+  api.mainApp.rendered = false;
+  api.mainApp.element = null;
+  api.mainApp.render = async function () {
+    return this;
+  };
+  await api.open();
+  assert.equal(bringCalls, 1);
+});

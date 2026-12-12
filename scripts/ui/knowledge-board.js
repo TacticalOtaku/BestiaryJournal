@@ -49,7 +49,7 @@ export class BestiaryKnowledgeBoard extends ApplicationV2 {
       }
       current.render({ force: true });
       if (current.minimized) current.maximize?.();
-      current.bringToFront?.();
+      if (current.element !== null) current.bringToFront?.();
       return current;
     }
     const board = new this({ sectionId });

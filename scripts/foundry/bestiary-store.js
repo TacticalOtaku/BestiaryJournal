@@ -8,6 +8,7 @@ import {
   normalizeBestiaryData,
   normalizeKnowledge,
   normalizeSocial,
+  resolveBestiaryUuid,
 } from "../core/bestiary-domain.js";
 import { normalizeResearchTiers, planTierRemapping, remapTierValue } from "../core/research-model.js";
 import {
@@ -16,6 +17,7 @@ import {
   setWorldBlockTiers,
   setWorldResearchTiers,
 } from "./creature-display.js";
+import { resolveUuidSync } from "./foundry-runtime.js";
 import { prepareResearchCommand } from "./research-authority.js";
 import { allowedResearchSkills } from "./research-skills.js";
 import { sharingFacts } from "./sharing-window.js";
@@ -74,9 +76,27 @@ export function getBestiaryState(maxTier = getWorldMaxResearchTier()) {
   };
 }
 
+function getRuntimeActor(uuid) {
+  if (!uuid || uuid.startsWith("Compendium.")) return null;
+  if (uuid.startsWith("Actor.")) {
+    const id = uuid.slice("Actor.".length);
+    if (!id.includes(".")) return globalThis.game?.actors?.get?.(id) ?? resolveUuidSync(uuid);
+  }
+  return resolveUuidSync(uuid);
+}
+
+/**
+ * Resolves a Foundry actor or UUID (including unlinked tokens and world copies
+ * of compendium creatures) to the matching entry UUID stored in the bestiary.
+ */
+export function resolveBestiaryCreatureUuid(actorOrUuid, data = getBestiaryData()) {
+  return resolveBestiaryUuid(data, actorOrUuid, { getActor: getRuntimeActor });
+}
+
 /** Pass `data` when checking many creatures at once, so the bestiary is read only once. */
 export function canUserViewBestiaryCreature(uuid, user = game.user, data = getBestiaryData()) {
-  return canViewCreature(data, uuid, user);
+  const resolved = resolveBestiaryCreatureUuid(uuid, data) ?? uuid;
+  return canViewCreature(data, resolved, user);
 }
 
 // ── Writes ─────────────────────────────────────────────────────────────────

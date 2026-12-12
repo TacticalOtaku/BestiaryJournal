@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { handleBestiaryStoreSocket } from "../scripts/foundry/bestiary-store.js";
+import {
+  canUserViewBestiaryCreature,
+  handleBestiaryStoreSocket,
+  resolveBestiaryCreatureUuid,
+} from "../scripts/foundry/bestiary-store.js";
 
 const UUID = "Actor.goblin";
 
@@ -198,4 +202,36 @@ test("a custom skill research roll is judged according to the includeCustomSkill
   assert.equal((await enabled.send("r-custom-on", research)).error, null);
   assert.equal(enabled.values.bestiaryKnowledge.users.p1[UUID].tier, 1);
   assert.equal(enabledRoll.flags.research.consumed, true);
+});
+
+test("canUserViewBestiaryCreature and resolveBestiaryCreatureUuid resolve actors of bestiary creatures", () => {
+  setupWorld();
+  const data = {
+    sections: [
+      {
+        id: "s1",
+        name: "Crypt",
+        hidden: false,
+        sort: 0,
+        families: [],
+        creatures: [{ uuid: "Compendium.dnd5e.monsters.Actor.drowned", hidden: false }],
+      },
+    ],
+  };
+  const worldDrowned = {
+    uuid: "Actor.drownedWorld",
+    _stats: { compendiumSource: "Compendium.dnd5e.monsters.Actor.drowned" },
+  };
+  globalThis.game.actors = {
+    get: (id) => (id === "drownedWorld" ? worldDrowned : null),
+  };
+
+  const player = { id: "p1", isGM: false };
+  assert.equal(
+    resolveBestiaryCreatureUuid("Scene.1.Token.9.Actor.drownedWorld", data),
+    "Compendium.dnd5e.monsters.Actor.drowned",
+  );
+  assert.equal(canUserViewBestiaryCreature("Actor.drownedWorld", player, data), true);
+  assert.equal(canUserViewBestiaryCreature("Scene.1.Token.9.Actor.drownedWorld", player, data), true);
+  assert.equal(canUserViewBestiaryCreature("Actor.unrelated", player, data), false);
 });

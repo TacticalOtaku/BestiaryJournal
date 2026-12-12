@@ -1,5 +1,5 @@
 import { BESTIARY_COMMANDS, canViewCreature, getEntryContexts } from "../core/bestiary-domain.js";
-import { getBestiaryData } from "../foundry/bestiary-store.js";
+import { getBestiaryData, resolveBestiaryCreatureUuid } from "../foundry/bestiary-store.js";
 import { getWorldResearchTiers } from "../foundry/creature-display.js";
 import { runCommand } from "../foundry/command-feedback.js";
 import { getPlayerUsers, localize } from "../foundry/foundry-runtime.js";
@@ -20,7 +20,7 @@ function bestiaryMenuItems(actor) {
   const target = bestiaryActor(actor);
   if (target?.type !== "npc") return [];
   const data = getBestiaryData();
-  const uuid = target.uuid;
+  const uuid = resolveBestiaryCreatureUuid(target, data) ?? target.uuid;
   const inBestiary = getEntryContexts(data, uuid).length > 0;
   const items = [];
   if (inBestiary && canViewCreature(data, uuid, game.user)) {
@@ -116,6 +116,8 @@ export function registerActorIntegration() {
   Hooks.on("renderTokenHUD", (hud, html) => {
     const actor = hud.document?.actor;
     if (!game.user.isGM || actor?.type !== "npc") return;
+    const target = bestiaryActor(actor) ?? hud.document?.baseActor ?? actor;
+    if (!resolveBestiaryCreatureUuid(target, getBestiaryData())) return;
     const column = html.querySelector(".col.right");
     if (!column || column.querySelector(".bestiary-hud-button")) return;
     const button = document.createElement("button");
@@ -125,10 +127,14 @@ export function registerActorIntegration() {
     button.setAttribute("aria-label", localize("BESTIARY.SendToChatParty"));
     button.innerHTML = `<i class="fa-solid fa-book-skull" inert></i>`;
     button.addEventListener("click", () => {
-      const target = bestiaryActor(actor);
-      if (!target) return;
-      const sectionId = getEntryContexts(getBestiaryData(), target.uuid)[0]?.section.id ?? null;
-      postCreatureToChat({ uuid: target.uuid, sectionId, viewer: game.user });
+      const data = getBestiaryData();
+      const uuid = resolveBestiaryCreatureUuid(target, data);
+      if (!uuid) {
+        ui.notifications.warn(localize("BESTIARY.CreatureUnavailable"));
+        return;
+      }
+      const sectionId = getEntryContexts(data, uuid)[0]?.section.id ?? null;
+      postCreatureToChat({ uuid, sectionId, viewer: game.user });
     });
     column.append(button);
   });

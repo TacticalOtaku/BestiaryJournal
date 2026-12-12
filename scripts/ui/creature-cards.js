@@ -2,8 +2,12 @@ import { formatCR, formatDistanceUnit } from "../integrations/dnd5e.js";
 import { getWorldResearchTiers, knowledgeLensFor } from "../foundry/creature-display.js";
 import { describeTier } from "../foundry/research.js";
 import { buildImageView, buildThumbView, SILHOUETTE_PLACEHOLDER } from "../core/image-framing.js";
-import { selectEntryContext } from "../core/bestiary-domain.js";
-import { getBestiaryData, getBestiaryKnowledge } from "../foundry/bestiary-store.js";
+import { getEntryContexts, selectEntryContext } from "../core/bestiary-domain.js";
+import {
+  getBestiaryData,
+  getBestiaryKnowledge,
+  resolveBestiaryCreatureUuid,
+} from "../foundry/bestiary-store.js";
 import { localize, resolveUuid } from "../foundry/foundry-runtime.js";
 
 /**
@@ -105,12 +109,13 @@ export function sortByKnownName(cards) {
 export async function hydrateBestiaryChatCard(card, { uuid, sectionId = null, viewer = game.user } = {}) {
   if (!card || !uuid) return;
   const data = getBestiaryData();
-  const context = selectEntryContext(data, uuid, viewer, sectionId);
-  const lens = knowledgeLensFor({ data, knowledge: getBestiaryKnowledge() }, viewer, uuid);
+  const effectiveUuid = resolveBestiaryCreatureUuid(uuid, data) ?? uuid;
+  const context = selectEntryContext(data, effectiveUuid, viewer, sectionId);
+  const lens = knowledgeLensFor({ data, knowledge: getBestiaryKnowledge() }, viewer, effectiveUuid);
   const { tier, knowsName } = lens;
   const knowsPortrait = lens.show("portrait");
 
-  const actor = await resolveUuid(uuid);
+  const actor = await resolveUuid(effectiveUuid);
   const source = actor ?? (context?.entry ? missingCreature(context.entry) : null);
   const displayName = knowsName
     ? (source?.name ?? context?.entry?.label ?? localize("BESTIARY.Tier.UnknownName"))
@@ -160,7 +165,7 @@ export async function hydrateBestiaryChatCard(card, { uuid, sectionId = null, vi
   if (nameEl) nameEl.textContent = displayName;
 
   const link = card.querySelector("a.bestiary-creature-link");
-  if (link) link.dataset.bestiaryCreatureUuid = uuid;
+  if (link) link.dataset.bestiaryCreatureUuid = effectiveUuid;
 }
 
 /**
@@ -168,15 +173,18 @@ export async function hydrateBestiaryChatCard(card, { uuid, sectionId = null, vi
  * tier badge are hydrated dynamically per viewer on `renderChatMessageHTML`.
  */
 export async function postCreatureToChat({ uuid, sectionId = null } = {}) {
-  const actor = await resolveUuid(uuid);
+  const data = getBestiaryData();
+  const bestiaryUuid = resolveBestiaryCreatureUuid(uuid, data);
+  const actor = await resolveUuid(bestiaryUuid ?? uuid);
   if (!actor) return;
-  const resolvedUuid = actor.uuid;
+  const resolvedUuid = bestiaryUuid ?? actor.uuid;
+  const resolvedSectionId = sectionId ?? getEntryContexts(data, resolvedUuid)[0]?.section.id ?? null;
   const fallbackName = localize("BESTIARY.Tier.UnknownName");
 
   const card = document.createElement("div");
   card.className = "bestiary-chat-card";
   card.dataset.bestiaryCreatureUuid = resolvedUuid;
-  if (sectionId) card.dataset.bestiarySectionId = sectionId;
+  if (resolvedSectionId) card.dataset.bestiarySectionId = resolvedSectionId;
 
   const portraitWrap = document.createElement("div");
   portraitWrap.className = "bestiary-chat-portrait";
@@ -222,6 +230,6 @@ export async function postCreatureToChat({ uuid, sectionId = null } = {}) {
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ user: game.user }),
     content: card.outerHTML,
-    flags: { "bestiary-journal": { creatureUuid: resolvedUuid, sectionId: sectionId ?? null } },
+    flags: { "bestiary-journal": { creatureUuid: resolvedUuid, sectionId: resolvedSectionId } },
   });
 }

@@ -77,6 +77,35 @@ test("collectVisibleEncounterUuids skips hidden combatants, hidden tokens, frien
   assert.deepEqual([...collectVisibleEncounterUuids(combat, bestiaryData)], ["Actor.goblin", "Actor.wolf"]);
 });
 
+test("collectVisibleEncounterUuids resolves world copies of compendium bestiary creatures", () => {
+  const compendiumData = {
+    sections: [{ id: "crypt", name: "Crypt", creatures: [{ uuid: "Compendium.pack.Actor.drowned" }] }],
+  };
+  const combat = {
+    combatants: [
+      {
+        actor: {
+          type: "npc",
+          uuid: "Scene.1.Token.7.Actor.worldDrowned",
+          isToken: true,
+        },
+        hidden: false,
+        token: {
+          hidden: false,
+          disposition: -1,
+          baseActor: {
+            type: "npc",
+            uuid: "Actor.worldDrowned",
+            _stats: { compendiumSource: "Compendium.pack.Actor.drowned" },
+          },
+        },
+      },
+    ],
+  };
+
+  assert.deepEqual([...collectVisibleEncounterUuids(combat, compendiumData)], ["Compendium.pack.Actor.drowned"]);
+});
+
 test("collectVisibleEncounterUuids handles missing combat or empty combatants safely", () => {
   assert.deepEqual([...collectVisibleEncounterUuids(null, bestiaryData)], []);
   assert.deepEqual([...collectVisibleEncounterUuids({ combatants: [] }, bestiaryData)], []);

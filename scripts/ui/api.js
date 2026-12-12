@@ -1,9 +1,10 @@
-import { BESTIARY_COMMANDS, getEntryContexts, getUserTier } from "../core/bestiary-domain.js";
+import { BESTIARY_COMMANDS, getUserTier } from "../core/bestiary-domain.js";
 import {
   canUserViewBestiaryCreature,
   dispatchBestiaryCommand,
   getBestiaryData,
   getBestiaryKnowledge,
+  resolveBestiaryCreatureUuid,
 } from "../foundry/bestiary-store.js";
 import { getWorldMaxResearchTier } from "../foundry/creature-display.js";
 import { getPlayerUsers } from "../foundry/foundry-runtime.js";
@@ -30,11 +31,12 @@ export function createApi() {
   return {
     mainApp: null,
 
-    open() {
+    async open() {
       if (!this.mainApp) this.mainApp = new BestiaryApp();
-      this.mainApp.render({ force: true });
-      if (this.mainApp.minimized) this.mainApp.maximize?.();
-      this.mainApp.bringToFront?.();
+      await this.mainApp.render({ force: true });
+      if (this.mainApp.minimized) await this.mainApp.maximize?.();
+      if (this.mainApp.element !== null) this.mainApp.bringToFront?.();
+      return this.mainApp;
     },
     close() {
       if (this.mainApp?.rendered) this.mainApp.close();
@@ -43,24 +45,25 @@ export function createApi() {
       if (this.mainApp?.rendered) {
         if (this.mainApp.minimized) {
           this.mainApp.maximize?.();
-          this.mainApp.bringToFront?.();
+          if (this.mainApp.element !== null) this.mainApp.bringToFront?.();
         } else {
           this.close();
         }
       } else {
-        this.open();
+        return this.open();
       }
     },
 
     /** Opens a creature's card; `options.sectionId` picks the collection, `options.rail` the side tab. */
     openCreature(uuid, options = {}) {
       if (!uuid) return;
-      if (!canUserViewBestiaryCreature(uuid)) {
+      const resolvedUuid = resolveBestiaryCreatureUuid(uuid) ?? uuid;
+      if (!canUserViewBestiaryCreature(resolvedUuid)) {
         ui.notifications.warn(game.i18n.localize("BESTIARY.CreatureUnavailable"));
         return;
       }
       const current = [...BestiaryCreatureView._instances].find(
-        (app) => app.actorUuid === uuid && app.rendered,
+        (app) => app.actorUuid === resolvedUuid && app.rendered,
       );
       if (current) {
         if (options.rail && ["knowledge", "comments", "config"].includes(options.rail)) {
@@ -68,10 +71,10 @@ export function createApi() {
           current.render();
         }
         if (current.minimized) current.maximize?.();
-        current.bringToFront?.();
+        if (current.element !== null) current.bringToFront?.();
         return current;
       }
-      const app = new BestiaryCreatureView({ uuid, ...options });
+      const app = new BestiaryCreatureView({ uuid: resolvedUuid, ...options });
       app.render({ force: true });
       return app;
     },
@@ -92,7 +95,7 @@ export function createApi() {
 
     /** Whether the actor has an entry in any collection. */
     isInBestiary(uuid) {
-      return getEntryContexts(getBestiaryData(), uuid).length > 0;
+      return !!resolveBestiaryCreatureUuid(uuid);
     },
 
     /** Whether the current user may open the creature. */
@@ -102,7 +105,8 @@ export function createApi() {
 
     /** A user's tier for a creature: 0 unknown … max tier. */
     getTier(uuid, userId = game.user.id) {
-      return getUserTier(getBestiaryKnowledge(), userId, uuid, getWorldMaxResearchTier());
+      const resolvedUuid = resolveBestiaryCreatureUuid(uuid) ?? uuid;
+      return getUserTier(getBestiaryKnowledge(), userId, resolvedUuid, getWorldMaxResearchTier());
     },
 
     /** GM: sets the tier of one or many creatures for some players, or for the whole party with "party". */

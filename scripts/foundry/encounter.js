@@ -1,7 +1,7 @@
-import { BESTIARY_COMMANDS, getEntryContexts, getUserTier } from "../core/bestiary-domain.js";
+import { BESTIARY_COMMANDS, getUserTier } from "../core/bestiary-domain.js";
 import { clampKnownTier } from "../core/research-model.js";
 import { log } from "../core/logger.js";
-import { getBestiaryData, getBestiaryKnowledge } from "./bestiary-store.js";
+import { getBestiaryData, getBestiaryKnowledge, resolveBestiaryCreatureUuid } from "./bestiary-store.js";
 import { getWorldMaxResearchTier } from "./creature-display.js";
 import { runCommand } from "./command-feedback.js";
 import { getPlayerUsers } from "./foundry-runtime.js";
@@ -15,9 +15,10 @@ function targetEncounterTier(maxTier = getWorldMaxResearchTier()) {
   return Math.max(1, clampKnownTier(configured, DEFAULT_ENCOUNTER_TIER, maxTier));
 }
 
-/** The bestiary's actor for a combatant: an unlinked token's base actor. */
-function combatantUuid(combatant, tokenOverride = null) {
-  return combatant.token?.baseActor?.uuid ?? tokenOverride?.baseActor?.uuid ?? combatant.actor?.uuid ?? null;
+/** The bestiary's entry UUID for a combatant: its base actor or compendium source. */
+function combatantBestiaryUuid(combatant, data, tokenOverride = null) {
+  const actor = combatant.token?.baseActor ?? tokenOverride?.baseActor ?? combatant.actor ?? null;
+  return actor ? resolveBestiaryCreatureUuid(actor, data) : null;
 }
 
 function friendlyDisposition() {
@@ -36,8 +37,8 @@ export function collectVisibleEncounterUuids(combat, data) {
   return new Set(
     (combat?.combatants ?? [])
       .filter((combatant) => isVisibleHostileNpc(combatant))
-      .map(combatantUuid)
-      .filter((uuid) => uuid && getEntryContexts(data, uuid).length),
+      .map((combatant) => combatantBestiaryUuid(combatant, data))
+      .filter(Boolean),
   );
 }
 
@@ -49,8 +50,8 @@ export function collectCombatantRevealUuids(combatant, data, changed = {}) {
   if (!combatant?.combat?.started) return new Set();
   if (!("hidden" in changed) || changed.hidden !== false) return new Set();
   if (!isVisibleHostileNpc(combatant)) return new Set();
-  const uuid = combatantUuid(combatant);
-  return uuid && getEntryContexts(data, uuid).length ? new Set([uuid]) : new Set();
+  const uuid = combatantBestiaryUuid(combatant, data);
+  return uuid ? new Set([uuid]) : new Set();
 }
 
 function tokenMatchesCombatant(tokenDocument, combat, combatant) {
@@ -77,8 +78,8 @@ export function collectTokenRevealUuids(tokenDocument, combats, data, changed = 
     for (const combatant of combat.combatants ?? []) {
       if (!tokenMatchesCombatant(tokenDocument, combat, combatant)) continue;
       if (!isVisibleHostileNpc(combatant, tokenDocument)) continue;
-      const uuid = combatantUuid(combatant, tokenDocument);
-      if (uuid && getEntryContexts(data, uuid).length) uuids.add(uuid);
+      const uuid = combatantBestiaryUuid(combatant, data, tokenDocument);
+      if (uuid) uuids.add(uuid);
     }
   }
   return uuids;
