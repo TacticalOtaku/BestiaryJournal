@@ -7,9 +7,9 @@ import {
   translateTierText,
 } from "../foundry/creature-display.js";
 import { formatTimestamp, getPlayerUsers, localize } from "../foundry/foundry-runtime.js";
-import { describeTier } from "../foundry/research.js";
+import { describeTier } from "../foundry/world/research.js";
 import { sharingBlockKey } from "../foundry/sharing-window.js";
-import { promptShareDialog } from "./share-dialog.js";
+import { promptShareDialog } from "./editors/share-dialog.js";
 
 const SOURCE_LABELS = {
   gm: "BESTIARY.Knowledge.SourceGm",
@@ -19,10 +19,13 @@ const SOURCE_LABELS = {
 };
 
 /** One row per player for the GM assignment board. */
-export function buildKnowledgeRoster(knowledge, uuid) {
-  const tiers = getWorldResearchTiers();
+export function buildKnowledgeRoster(
+  knowledge,
+  uuid,
+  { tiers = getWorldResearchTiers(), players = getPlayerUsers() } = {},
+) {
   const maxTier = maxResearchTier(tiers);
-  return getPlayerUsers().map((user) => {
+  return players.map((user) => {
     const record = knowledge?.users?.[user.id]?.[uuid] ?? null;
     const tier = clampKnownTier(record?.tier, MIN_RESEARCH_TIER, maxTier);
     const definition = describeTier(tier, tiers);
@@ -56,9 +59,8 @@ export function buildKnowledgeRoster(knowledge, uuid) {
  * GM badge: how much of the party knows this creature. With no players in the
  * world there is nothing to report, so the badge is dropped entirely.
  */
-export function buildPartyBadge(knowledge, uuid, players) {
+export function buildPartyBadge(knowledge, uuid, players, maxTier = getWorldMaxResearchTier()) {
   if (!players.length) return null;
-  const maxTier = getWorldMaxResearchTier();
   const tiers = players.map((user) => getUserTier(knowledge, user.id, uuid, maxTier));
   const known = tiers.filter((tier) => tier > MIN_RESEARCH_TIER).length;
   const mastered = tiers.filter((tier) => tier >= maxTier).length;

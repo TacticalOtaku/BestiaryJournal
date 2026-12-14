@@ -3,11 +3,27 @@ import {
   MIN_RESEARCH_TIER,
   RESEARCH_SKILLS,
   clampKnownTier,
-  clampTier,
   remapTierMap,
   remapTierValue,
 } from "./research-model.js";
+import {
+  COMMENT_CHANNELS,
+  createBestiaryState,
+  isObject,
+  normalizeBestiaryData,
+  normalizeComment,
+  normalizeCreatureEntry,
+  normalizeFamily,
+  normalizeKnowledge,
+  normalizeKnowledgeRecord,
+  normalizeSection,
+  normalizeSocial,
+  normalizeTierMap,
+  safeInt,
+} from "./bestiary-schema.js";
 import { importSnapshot } from "./snapshot-import.js";
+
+export { createBestiaryState, normalizeBestiaryData, normalizeKnowledge, normalizeSocial };
 
 /**
  * Pure bestiary rules: normalization, selectors and the command reducer.
@@ -75,160 +91,6 @@ export class BestiaryCommandError extends Error {
   }
 }
 
-const COMMENT_CHANNELS = Object.freeze(["gm", "private", "party"]);
-const IMAGE_SOURCES = Object.freeze(["portrait", "token"]);
-const IMAGE_FITS = Object.freeze(["auto", "contain", "cover"]);
-
-// ── Normalization ──────────────────────────────────────────────────────────
-
-export function normalizeBestiaryData(value, maxTier = MAX_RESEARCH_TIER) {
-  const source = isObject(value) ? value : {};
-  const sections = Array.isArray(source.sections) ? source.sections : [];
-  return {
-    revision: safeInt(source.revision, 0),
-    sections: sections.map((section, index) => normalizeSection(section, index, maxTier)),
-  };
-}
-
-function normalizeSection(value, index = 0, maxTier = MAX_RESEARCH_TIER) {
-  const source = isObject(value) ? value : {};
-  const families = Array.isArray(source.families) ? source.families : [];
-  const creatures = Array.isArray(source.creatures) ? source.creatures : [];
-  return {
-    id: String(source.id ?? ""),
-    name: String(source.name ?? ""),
-    image: String(source.image ?? ""),
-    hidden: !!source.hidden,
-    locked: !!source.locked,
-    sort: safeInt(source.sort, index * 100),
-    updatedAt: safeInt(source.updatedAt, 0),
-    families: families.map((family, familyIndex) => normalizeFamily(family, familyIndex)),
-    creatures: creatures.map((entry) => normalizeCreatureEntry(entry, maxTier)),
-  };
-}
-
-function normalizeFamily(value, index = 0) {
-  const source = isObject(value) ? value : {};
-  return {
-    id: String(source.id ?? ""),
-    name: String(source.name ?? ""),
-    image: String(source.image ?? ""),
-    hidden: !!source.hidden,
-    sort: safeInt(source.sort, index * 100),
-    updatedAt: safeInt(source.updatedAt, 0),
-  };
-}
-
-function normalizeCreatureEntry(value, maxTier = MAX_RESEARCH_TIER) {
-  const source = isObject(value) ? value : {};
-  const image = isObject(source.image) ? source.image : {};
-  const research = isObject(source.research) ? source.research : {};
-  return {
-    uuid: String(source.uuid ?? ""),
-    addedAt: safeInt(source.addedAt, 0),
-    hidden: !!source.hidden,
-    locked: !!source.locked,
-    familyId: source.familyId ? String(source.familyId) : null,
-    label: String(source.label ?? source.name ?? ""),
-    thumb: String(source.thumb ?? ""),
-    image: {
-      source: IMAGE_SOURCES.includes(image.source) ? image.source : "portrait",
-      fit: IMAGE_FITS.includes(image.fit) ? image.fit : "auto",
-      focusX: clampPercent(image.focusX, 50),
-      focusY: clampPercent(image.focusY, 50),
-    },
-    research: {
-      dc:
-        research.dc === null || research.dc === undefined || research.dc === ""
-          ? null
-          : safeInt(research.dc, 10),
-      skills: Array.isArray(research.skills)
-        ? research.skills.filter((skill) => typeof skill === "string" && skill)
-        : [],
-    },
-    blockTiers: normalizeTierMap(source.blockTiers, maxTier),
-    itemTiers: normalizeTierMap(source.itemTiers, maxTier),
-  };
-}
-
-function normalizeTierMap(value, maxTier = MAX_RESEARCH_TIER) {
-  if (!isObject(value)) return {};
-  const result = {};
-  for (const [key, raw] of Object.entries(value)) {
-    if (typeof key !== "string" || !key) continue;
-    result[key] = clampTier(raw, MIN_RESEARCH_TIER, maxTier);
-  }
-  return result;
-}
-
-export function normalizeKnowledge(value, maxTier = MAX_RESEARCH_TIER) {
-  const source = isObject(value) ? value : {};
-  const users = isObject(source.users) ? source.users : {};
-  const normalized = {};
-  for (const [userId, records] of Object.entries(users)) {
-    if (!isObject(records)) continue;
-    const bucket = {};
-    for (const [uuid, record] of Object.entries(records)) {
-      if (!isObject(record)) continue;
-      bucket[uuid] = normalizeKnowledgeRecord(record, maxTier);
-    }
-    normalized[userId] = bucket;
-  }
-  return { revision: safeInt(source.revision, 0), users: normalized };
-}
-
-function normalizeKnowledgeRecord(value, maxTier = MAX_RESEARCH_TIER) {
-  const source = isObject(value) ? value : {};
-  return {
-    tier: clampKnownTier(source.tier, MIN_RESEARCH_TIER, maxTier),
-    source: String(source.source ?? "gm"),
-    updatedAt: safeInt(source.updatedAt, 0),
-    grantedBy: source.grantedBy ? String(source.grantedBy) : null,
-    attempts: safeInt(source.attempts, 0),
-    blocked: !!source.blocked,
-    lastRoll: isObject(source.lastRoll)
-      ? {
-          total: safeInt(source.lastRoll.total, 0),
-          dc: safeInt(source.lastRoll.dc, 0),
-          success: !!source.lastRoll.success,
-          skill: String(source.lastRoll.skill ?? ""),
-          at: safeInt(source.lastRoll.at, 0),
-        }
-      : null,
-  };
-}
-
-export function normalizeSocial(value) {
-  const source = isObject(value) ? value : {};
-  const comments = Array.isArray(source.comments) ? source.comments : [];
-  return {
-    revision: safeInt(source.revision, 0),
-    comments: comments.filter(isObject).map(normalizeComment),
-  };
-}
-
-function normalizeComment(value) {
-  return {
-    id: String(value.id ?? ""),
-    uuid: String(value.uuid ?? ""),
-    authorId: String(value.authorId ?? ""),
-    channel: COMMENT_CHANNELS.includes(value.channel) ? value.channel : "private",
-    shared: !!value.shared,
-    pinned: !!value.pinned,
-    text: String(value.text ?? ""),
-    createdAt: safeInt(value.createdAt, 0),
-    editedAt: value.editedAt ? safeInt(value.editedAt, 0) : null,
-  };
-}
-
-export function createBestiaryState(sources = {}, maxTier = MAX_RESEARCH_TIER) {
-  return {
-    data: normalizeBestiaryData(sources.data, maxTier),
-    knowledge: normalizeKnowledge(sources.knowledge, maxTier),
-    social: normalizeSocial(sources.social),
-  };
-}
-
 // ── Viewer helpers ─────────────────────────────────────────────────────────
 
 /** A viewer is always `{ id, isGM }` (a Foundry user will do), so the note rules always know who is asking. */
@@ -280,19 +142,70 @@ function findFamily(section, familyId) {
   return section?.families?.find((family) => family.id === familyId) ?? null;
 }
 
+const entryContextIndexCache = new WeakMap();
+
+function buildEntryContextIndex(data) {
+  const sections = data?.sections;
+  if (!Array.isArray(sections) || sections.length === 0) return null;
+  const sig = new Array(sections.length);
+  for (let i = 0; i < sections.length; i += 1) {
+    const section = sections[i];
+    sig[i] = {
+      section,
+      sort: section.sort,
+      creatures: section.creatures,
+      length: section.creatures?.length ?? 0,
+    };
+  }
+  const byUuid = new Map();
+  for (const section of sections.toSorted((left, right) => left.sort - right.sort)) {
+    for (const entry of section.creatures ?? []) {
+      let list = byUuid.get(entry.uuid);
+      if (!list) {
+        list = [];
+        byUuid.set(entry.uuid, list);
+      }
+      list.push({ section, entry });
+    }
+  }
+  return { sections, count: sections.length, sig, byUuid };
+}
+
+function isEntryContextIndexFresh(cached, data) {
+  const sections = data?.sections;
+  if (!Array.isArray(sections) || cached.sections !== sections || cached.count !== sections.length) {
+    return false;
+  }
+  for (let i = 0; i < sections.length; i += 1) {
+    const section = sections[i];
+    const snap = cached.sig[i];
+    if (
+      snap.section !== section ||
+      snap.sort !== section.sort ||
+      snap.creatures !== section.creatures ||
+      snap.length !== (section.creatures?.length ?? 0)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
  * All (section, entry) pairs holding this creature — it may live in several —
  * in display order, so every view picks the same first collection. `data` must
  * already be normalized.
  */
 export function getEntryContexts(data, uuid) {
-  const contexts = [];
-  for (const section of (data?.sections ?? []).toSorted((left, right) => left.sort - right.sort)) {
-    for (const entry of section.creatures) {
-      if (entry.uuid === uuid) contexts.push({ section, entry });
-    }
+  if (!data || !uuid) return [];
+  let cached = entryContextIndexCache.get(data);
+  if (!cached || !isEntryContextIndexFresh(cached, data)) {
+    cached = buildEntryContextIndex(data);
+    if (!cached) return [];
+    entryContextIndexCache.set(data, cached);
   }
-  return contexts;
+  const contexts = cached.byUuid.get(uuid);
+  return contexts ? contexts.slice() : [];
 }
 
 function parseTokenActorUuid(uuid) {
@@ -1109,21 +1022,6 @@ function cloneState(state, maxTier = MAX_RESEARCH_TIER) {
     knowledge: normalizeKnowledge(source.knowledge, maxTier),
     social: normalizeSocial(source.social),
   };
-}
-
-function isObject(value) {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-function safeInt(value, fallback) {
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? Math.trunc(numeric) : fallback;
-}
-
-function clampPercent(value, fallback) {
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric)) return fallback;
-  return Math.max(0, Math.min(100, Math.round(numeric)));
 }
 
 function toArray(value) {

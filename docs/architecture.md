@@ -1,6 +1,6 @@
 # Bestiary Journal architecture
 
-A map of the code for anyone extending it. Supported platform: Foundry VTT 14.367, dnd5e 5.3.3.
+A map of the code for anyone extending it. Supported platform: Foundry VTT 14.371, dnd5e 6.1.2.
 
 ## Layers
 
@@ -9,12 +9,13 @@ scripts/
   main.js            composition root: menus, refresh coalescing, lifecycle hooks
   core/              pure logic — no game/ui/Hooks access, unit tested in plain Node
     research-model.js    knowledge tiers: blocks, thresholds, visibility of blocks and single items
+    bestiary-schema.js   schema normalization and empty-state factories (data, knowledge, social)
+    snapshot-import.js   importing a bestiary snapshot, and the plan the GM confirms (the import run on a copy)
+    bestiary-domain.js   selectors and the command reducer (re-exports bestiary-schema.js);
+                         a viewer is always `{ id, isGM }`
     research-judge.js    GM-side research roll verdict (author, character owner, skill, freshness, DC)
     knowledge-lens.js    what one viewer (GM, player, party) knows of one creature; every page asks it
                          (thresholds across collections: docs/adr/0001)
-    bestiary-domain.js   normalisation, selectors, the command reducer (which also decides who may run a command);
-                         a viewer is always `{ id, isGM }`
-    snapshot-import.js   importing a bestiary snapshot, and the plan the GM confirms (the import run on a copy)
     display-names.js     splitting display names
     image-framing.js     image framing and focal point
     theme.js             motion level resolution with OS and Foundry caps
@@ -23,35 +24,31 @@ scripts/
     logger.js            the only console writer: "Bestiary Journal |" prefix, debug output behind the
                          client "debug" setting
   integrations/
-    dnd5e.js         reading creature data from dnd5e actors, dnd5e labels (was helpers.mjs)
-  foundry/           everything that touches the Foundry runtime
-    foundry-runtime.js   thin adapter over Foundry/dnd5e globals (localize, fromUuid, enrichHTML, users)
+    dnd5e.js         reading creature data and research checks from dnd5e 6.1.2 actors and ChatMessages
+  foundry/           Foundry world stores, persistence, and runtime adapter
+    foundry-runtime.js   adapter over Foundry globals (localize, fromUuid, enrichHTML, users, dialogs)
     theme-root.js        stamps data-theme and data-motion on every bestiary window
     settings.js          world/user/client settings and keybindings registration
-    chat-links.js        clickable creature links in chat messages
-    journal-directory.js Journals sidebar button and hiding internal note-store JournalEntries
     bestiary-store.js    world state, command relay to the authoritative GM over the module socket
     note-store.js        scoped JournalEntry / JournalEntryPage persistence for notes (GM, party, private)
     research-authority.js  GM-side check of a research roll
-    research.js, research-skills.js, migrations.js, transfer.js, creature-cache.js,
-    creature-display.js, client-preferences.js, command-feedback.js,
-    knowledge-watch.js, encounter.js, sharing-window.js
-  ui/                ApplicationV2 shells, Svelte bridge, and view-model builders
-    svelte-bridge.js     mount/update/destroy lifecycle bridge between ApplicationV2 and Svelte 5
+    research-skills.js, migrations.js, creature-display.js, client-preferences.js,
+    command-feedback.js, sharing-window.js
+    world/           higher-level world hooks and workflows built on the store
+      creature-cache.js, encounter.js, journal-directory.js, knowledge-watch.js,
+      research.js, transfer.js
+  ui/                ApplicationV2 shells, chat UI, and view-model builders
+    shared/          UI primitives shared across views and editors (svelte-bridge.js, ui-effects.js)
+    editors/         modal and board ApplicationV2 wrappers for Svelte views (bulk-import,
+                     bulk-research, entry-editor, knowledge-board, share-dialog, tier-settings, tile-editor)
     bestiary-app.js      unified library & collection window; collection-workspace.js collection controller (groups in section-model.js)
     creature-view.js     a creature's card (filtered statblock in creature-statblock.js)
     creature-rows.js     the creature rows of the library and of a collection, their count and progress
     creature-cards.js    view-model builder, name sort, and chat posting for creature cards
-    knowledge-board.js   the GM's party knowledge table; knowledge-ui.js roster, sharing dialog and tier actions
-    share-dialog.js      player knowledge sharing dialog shell
+    chat-links.js        clickable creature links and per-viewer chat card hydration
+    knowledge-ui.js      roster, sharing dialog, and tier actions
     comments.js          note channel view-model and submission
-    entry-editor.js      creature entry, research DC/skills, and image framing editor
-    tile-editor.js       collection and family editor dialog (Handlebars template: templates/tile-editor.hbs)
-    bulk-import.js       world-actor and compendium bulk import dialog
-    bulk-research.js     batch research DC and allowed-skills editor
-    tier-settings.js     custom world research tiers and global block threshold editor
     actor-integration.js "Bestiary…" menus in Actor Directory, NPC sheet header, and Token HUD
-    ui-effects.js        ARIA tablist keyboard navigation and context menus
     api.js               the public API `game.bestiaryJournal` (API.md)
 src/
   main.js            Vite bundle entry importing scripts/main.js and registering Svelte 5 views
@@ -59,10 +56,7 @@ src/
   ui/                Svelte 5 components and scoped styles (library, home, collection, creature, editors, shared)
 ```
 
-The dependency direction is an acyclic hierarchy: `ui` → `foundry` → `integrations` → `core`, with
-`foundry/foundry-runtime.js` serving as the zero-import adapter over Foundry/dnd5e globals shared by `ui`, `foundry`,
-and `integrations`. `core/` must stay importable in plain Node; if it needs something from the runtime, pass it in as
-an argument.
+The dependency direction is an acyclic hierarchy verified with `deslop-please`: `ui` → `ui/editors` → `ui/shared` → `foundry/world` → `foundry` → `integrations` → `core`. `core/` stays importable in plain Node, and `integrations/dnd5e.js` depends only on `core/logger.js`.
 
 ## World state and commands
 
@@ -70,16 +64,10 @@ World state splits structure and knowledge across `bestiaryData` (structure) and
 knowledge), while notes live in hidden, permission-scoped `JournalEntry` / `JournalEntryPage` documents
 (`foundry/note-store.js`): one GM-only store (`default: NONE`), one party store (`default: OBSERVER`) for shared
 notes, and one private store per author (`default: NONE`, `[authorId]: OBSERVER`). On startup, `foundry/migrations.js`
-migrates any legacy `bestiarySocial` comments into these `JournalEntry` stores and clears the setting. Each world
-store carries a `revision`; `dataVersion` drives legacy `0.1.x` schema migration (`foundry/migrations.js`), while
-`researchTiers` stores customizable tier definitions (`tierSchemaVersion` upgrades legacy `4` "GM only" values to
-`NEVER_TIER`, and `REMAP_TIER_VALUES` atomically shifts stored thresholds and knowledge on tier changes). Before
-migration writes, `migrationBackup` holds the raw structure, knowledge and version. A failed write restores those
-originals, including a write whose acknowledgement failed after saving. If storage also refuses rollback, the
-recovery copy is retained and a retry refuses to overwrite it with partial data. A GM must inspect that copy and any
-subsequent world changes before recovery: restore structure and knowledge first, then the original version, and clear
-the backup only after verifying them. Successful migration clears the recovery copy; a cleanup failure does not undo
-the completed migration.
+upgrades legacy `4` "GM only" values via `tierSchemaVersion` (`NEVER_TIER = 100`), moves any leftover
+`bestiarySocial` comments into these `JournalEntry` stores, and clears the setting. Each world
+store carries a `revision`, while `researchTiers` stores customizable tier definitions (`REMAP_TIER_VALUES` atomically
+shifts stored thresholds and knowledge on tier changes).
 
 Changes are serialised through the authoritative active GM (`isAuthorityGm`). Player commands travel as a
 server-persisted user flag that the GM clears after handling, so replaying a request changes nothing. The socket
@@ -103,13 +91,13 @@ Tokens live on `.bestiary-app` in `styles/tokens.css`: «Ночь» (`night`) is
 `data-theme="parchment"` overrides colours when Foundry is in light mode, and `foundry/theme-root.js` stamps
 `data-theme`, `data-tooltip-class`, and `data-motion` on render and restamps open windows when Foundry's scheme
 or OS reduced-motion preference changes. The OS «reduce motion» caps the level at «off», Foundry's
-`performance-low` at «reduced». `tests/theme-contrast.test.js` keeps text and semantic colours at 4.5:1 on every
+`performance-low` at «reduced». `tests/ui/theme-contrast.test.js` keeps text and semantic colours at 4.5:1 on every
 surface in both themes. Type uses bundled **Onest**, **Unbounded**, and **JetBrains Mono** (OFL, `assets/fonts`)
 with `tabular-nums` for numbers.
 
-Stylesheets, in the order `module.json` loads them: `tokens.css` (type, palettes), `frame.css` (window wrapper,
-resets, scrollbars, chat cards, the context menu), and `editors.css` (the Handlebars tile editor dialog). All Svelte
-5 views inject their own scoped component styles via Vite (`build/bestiary-journal.js`).
+Stylesheets, in the order `module.json` loads them: `tokens.css` (type, palettes) and `frame.css` (window wrapper,
+resets, scrollbars, chat cards, the context menu). All Svelte 5 views inject their own scoped component styles via Vite
+(`build/bestiary-journal.js`).
 
 ## Localisation
 

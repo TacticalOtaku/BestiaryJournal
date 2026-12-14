@@ -1,3 +1,4 @@
+import { compareText } from "../core/display-names.js";
 import { RESEARCH_SKILLS, resolveAvailableResearchSkills } from "../core/research-model.js";
 import { getDnd5eSkillIds, skillLabel } from "../integrations/dnd5e.js";
 
@@ -17,7 +18,7 @@ export function allowedResearchSkills() {
   const base = new Set(RESEARCH_SKILLS);
   const custom = resolveAvailableResearchSkills(getDnd5eSkillIds())
     .filter((skill) => !base.has(skill))
-    .sort((left, right) => skillLabel(left).localeCompare(skillLabel(right), game.i18n?.lang || undefined));
+    .sort((left, right) => compareText(skillLabel(left), skillLabel(right)));
   return [...RESEARCH_SKILLS, ...custom];
 }
 

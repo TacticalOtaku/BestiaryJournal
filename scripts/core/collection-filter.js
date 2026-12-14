@@ -1,3 +1,5 @@
+import { compareText } from "./display-names.js";
+
 /**
  * Search, filters and sort order of a collection window, on the fields its cards carry
  * (`data-search-text`, `data-type`, `data-size`, `data-family-id`, `data-cr`, `data-name`), so a
@@ -49,7 +51,7 @@ function hasKnownCr(card) {
 export function compareCollectionCards(a, b, sortMode) {
   const nameA = sortNameOf(a);
   const nameB = sortNameOf(b);
-  const byName = (direction) => !nameA - !nameB || direction * nameA.localeCompare(nameB);
+  const byName = (direction) => !nameA - !nameB || direction * compareText(nameA, nameB);
   const hasCrA = hasKnownCr(a);
   const hasCrB = hasKnownCr(b);
   const byCr = (direction) =>

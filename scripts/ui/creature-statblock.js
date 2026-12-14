@@ -1,4 +1,10 @@
-import { formatMod, formatCR, localizeDndLabel, formatDistanceUnit } from "../integrations/dnd5e.js";
+import {
+  formatMod,
+  formatCR,
+  getDnd5eConfig,
+  localizeDndLabel,
+  formatDistanceUnit,
+} from "../integrations/dnd5e.js";
 import {
   isBlockVisible,
   isGmTier,
@@ -7,14 +13,10 @@ import {
   maxResearchTier,
   requiredTierForItem,
 } from "../core/research-model.js";
-import {
-  getWorldMaxResearchTier,
-  getWorldResearchTiers,
-  localizedTierChoices,
-} from "../foundry/creature-display.js";
+import { getWorldResearchTiers, localizedTierChoices } from "../foundry/creature-display.js";
 import { buildImageView } from "../core/image-framing.js";
-import { describeTier } from "../foundry/research.js";
-import { getDnd5eConfig, localize } from "../foundry/foundry-runtime.js";
+import { describeTier } from "../foundry/world/research.js";
+import { localize } from "../foundry/foundry-runtime.js";
 import { speedEntries } from "./creature-cards.js";
 
 /**
@@ -52,10 +54,15 @@ const BLOCK_FIELDS = Object.freeze({
  * card (not previewing), who also gets hidden items with their tier controls; `expanded` holds the open
  * section and item keys.
  */
-export function buildStatblock(creatureData, lens, entry, { isGM = false, expanded }) {
+export function buildStatblock(
+  creatureData,
+  lens,
+  entry,
+  { isGM = false, expanded, tiers = getWorldResearchTiers() },
+) {
   const creature = decorateCreature(knownFields(creatureData, lens), creatureData, lens);
   const stats = buildStatEntries(creature);
-  const contentSections = buildContentSections(creatureData, lens, entry, isGM, expanded);
+  const contentSections = buildContentSections(creatureData, lens, entry, isGM, expanded, tiers);
   const showBlock = buildBlockVisibility(creature, stats, lens.show);
   return {
     creature,
@@ -218,8 +225,14 @@ function buildSenseEntries(creature, dnd5e) {
  * dropped entirely; the GM instead keeps them with a tier control so the
  * hidden ones stay obvious. `expanded` holds the open section and item keys.
  */
-function buildContentSections(creature, lens, entry, isGM, expanded) {
-  const maxTier = getWorldMaxResearchTier();
+function buildContentSections(creature, lens, entry, isGM, expanded, tiers = getWorldResearchTiers()) {
+  const maxTier = maxResearchTier(tiers);
+  const tierLabels = new Map();
+  const tierLabelFor = (tier) => {
+    if (!tierLabels.has(tier)) tierLabels.set(tier, describeTier(tier, tiers).label);
+    return tierLabels.get(tier);
+  };
+  const inheritChoiceTemplates = isGM ? localizedTierChoices("", { includeInherit: true, tiers }) : null;
   // What players miss even at the top tier; the GM's own view shows everything, so it cannot tell.
   const hiddenForPlayers = (key) => !isBlockVisible(key, maxTier, lens.blockTiers, maxTier);
   const sections = [];
@@ -231,7 +244,19 @@ function buildContentSections(creature, lens, entry, isGM, expanded) {
 
     const items = source
       .filter((item) => isGM || lens.showItem(key, item.id ?? item.name))
-      .map((item) => decorateItem(item, key, lens, entry, isGM, expanded.items, maxTier));
+      .map((item) =>
+        decorateItem(
+          item,
+          key,
+          lens,
+          entry,
+          isGM,
+          expanded.items,
+          maxTier,
+          tierLabelFor,
+          inheritChoiceTemplates,
+        ),
+      );
     if (!items.length) continue;
 
     sections.push({
@@ -264,11 +289,23 @@ function buildContentSections(creature, lens, entry, isGM, expanded) {
 }
 
 /** `override` is this entry's own pick for the GM's control; what players get comes from the lens. */
-function decorateItem(item, blockKey, lens, entry, isGM, expandedItems, maxTier) {
+function decorateItem(
+  item,
+  blockKey,
+  lens,
+  entry,
+  isGM,
+  expandedItems,
+  maxTier,
+  tierLabelFor,
+  inheritChoiceTemplates,
+) {
   const itemId = item.id ?? item.name;
   const itemKey = `${blockKey}:${itemId}`;
   const override = entry.itemTiers?.[itemTierKey(blockKey, itemId)];
   const required = requiredTierForItem(blockKey, itemId, lens.blockTiers, lens.itemTiers, maxTier);
+  const selectedChoice =
+    override === undefined || override === "" || override === null ? "" : Number(override);
   return {
     ...item,
     itemKey,
@@ -279,9 +316,12 @@ function decorateItem(item, blockKey, lens, entry, isGM, expandedItems, maxTier)
     hasActivity: (item.activities?.length ?? 0) > 0,
     hiddenForPlayers: !isItemVisible(blockKey, itemId, maxTier, lens.blockTiers, lens.itemTiers, maxTier),
     requiredTier: required,
-    requiredTierLabel: describeTier(required).label,
-    tierChoices: isGM
-      ? localizedTierChoices(override === undefined ? "" : override, { includeInherit: true })
+    requiredTierLabel: tierLabelFor(required),
+    tierChoices: inheritChoiceTemplates
+      ? inheritChoiceTemplates.map((choice) => ({
+          ...choice,
+          selected: selectedChoice === "" ? choice.value === "" : choice.value === selectedChoice,
+        }))
       : [],
   };
 }

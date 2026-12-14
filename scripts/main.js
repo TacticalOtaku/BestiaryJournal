@@ -1,20 +1,20 @@
 import { BestiaryCreatureView } from "./ui/creature-view.js";
-import { BestiaryTierSettings } from "./ui/tier-settings.js";
+import { BestiaryTierSettings } from "./ui/editors/tier-settings.js";
 import { handleBestiaryStoreSocket, isAuthorityGm } from "./foundry/bestiary-store.js";
 import { runMigrations } from "./foundry/migrations.js";
 import { registerSharingClock } from "./foundry/sharing-window.js";
-import { registerEncounterReveal } from "./foundry/encounter.js";
+import { registerEncounterReveal } from "./foundry/world/encounter.js";
 import { migrateClientPreferencesToUser } from "./foundry/client-preferences.js";
 import { SILHOUETTE_PLACEHOLDER } from "./core/image-framing.js";
 import { registerThemeRoot } from "./foundry/theme-root.js";
-import { announceKnowledge, startKnowledgeWatch } from "./foundry/knowledge-watch.js";
+import { announceKnowledge, startKnowledgeWatch } from "./foundry/world/knowledge-watch.js";
 import { registerBestiarySettings } from "./foundry/settings.js";
-import { refreshBestiaryChatLinks, registerBestiaryChatLinks } from "./foundry/chat-links.js";
-import { registerJournalDirectoryIntegration } from "./foundry/journal-directory.js";
+import { refreshBestiaryChatLinks, registerBestiaryChatLinks } from "./ui/chat-links.js";
+import { registerJournalDirectoryIntegration } from "./foundry/world/journal-directory.js";
 import { registerNoteStoreHooks } from "./foundry/note-store.js";
 import { registerActorIntegration } from "./ui/actor-integration.js";
 import { createApi } from "./ui/api.js";
-import { BestiaryKnowledgeBoard } from "./ui/knowledge-board.js";
+import { BestiaryKnowledgeBoard } from "./ui/editors/knowledge-board.js";
 import { log } from "./core/logger.js";
 
 const MODULE_ID = "bestiary-journal";
@@ -113,7 +113,14 @@ function refreshBestiaryViews(payload) {
   const board = foundry.applications.instances.get(BestiaryKnowledgeBoard.DEFAULT_OPTIONS.id);
   if (board?.rendered && (payload.changed?.knowledge || payload.changed?.data || payload.changed?.creatures))
     board.render();
-  refreshBestiaryChatLinks();
+  if (
+    payload.changed?.data ||
+    payload.changed?.knowledge ||
+    payload.changed?.creatures ||
+    payload.changed?.settings
+  ) {
+    refreshBestiaryChatLinks();
+  }
 }
 
 /** Art that fails to load (a broken compendium path) shows the silhouette, not the browser's broken-image glyph. */

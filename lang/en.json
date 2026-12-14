@@ -8,7 +8,7 @@
     "Settings": {
       "OpenBestiary": "Open the Bestiary",
       "OpenBestiaryLabel": "Open the Bestiary",
-      "OpenBestiaryHint": "Use the button above to open the Bestiary. You can also use the hotkey (Shift+B by default) or the button in the Journal tab.",
+      "OpenBestiaryHint": "Use the button above to open the Bestiary. You can also use the hotkey (B by default) or the button in the Journal tab.",
       "TierMenu": "Research tiers",
       "TierMenuLabel": "Configure tiers",
       "TierMenuHint": "World-wide rules: at which tier each block of a creature card is revealed.",

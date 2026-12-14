@@ -4,12 +4,12 @@ import { runCommand } from "../foundry/command-feedback.js";
 import { toggleFavoriteCreature } from "../foundry/client-preferences.js";
 import { buildCreatureRows, rowInputs, summarizeRows } from "./creature-rows.js";
 import { confirmDialog, localize } from "../foundry/foundry-runtime.js";
-import { BestiaryTileEditor } from "./tile-editor.js";
-import { BestiaryKnowledgeBoard } from "./knowledge-board.js";
-import { exportBestiary } from "../foundry/transfer.js";
+import { BestiaryTileEditor } from "./editors/tile-editor.js";
+import { BestiaryKnowledgeBoard } from "./editors/knowledge-board.js";
+import { exportBestiary } from "../foundry/world/transfer.js";
 import { CollectionWorkspaceController, prepareCollectionContext } from "./collection-workspace.js";
-import { showContextMenu } from "./ui-effects.js";
-import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./svelte-bridge.js";
+import { showContextMenu } from "./shared/ui-effects.js";
+import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./shared/svelte-bridge.js";
 import { stampTheme } from "../foundry/theme-root.js";
 
 const { ApplicationV2 } = foundry.applications.api;
@@ -71,12 +71,14 @@ export class BestiaryApp extends ApplicationV2 {
     }
 
     const inputs = await rowInputs(visibleSections, { data, knowledge });
-    const sections = this._buildSectionCards(visibleSections, inputs);
+    const rowsBySection = new Map();
+    const sections = this._buildSectionCards(visibleSections, inputs, rowsBySection);
     const isCollection = this._activeView === "collection";
     const collection = isCollection
       ? await prepareCollectionContext({
           sectionId: this._activeSectionId,
           inputs,
+          prefetchedRows: rowsBySection.get(this._activeSectionId) ?? null,
         })
       : null;
 
@@ -88,11 +90,12 @@ export class BestiaryApp extends ApplicationV2 {
     };
   }
 
-  _buildSectionCards(visibleSections, inputs) {
+  _buildSectionCards(visibleSections, inputs, rowsBySection = null) {
     return visibleSections.map((section) => {
       const rows = buildCreatureRows([section], inputs);
+      rowsBySection?.set(section.id, rows);
       // A player sees their own progress; the GM sees the party's, at the tier every player has reached.
-      const { count, progress } = summarizeRows(rows);
+      const { count, progress } = summarizeRows(rows, inputs.tiers);
       const updatedAt = Math.max(section.updatedAt ?? 0, ...rows.map((row) => row.addedAt));
       return {
         ...section,

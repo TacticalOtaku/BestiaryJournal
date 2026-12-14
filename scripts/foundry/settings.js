@@ -75,43 +75,6 @@ function registerWorldStores({ onTierConfigChange }) {
     type: Number,
     default: 0,
   });
-  game.settings.register(MODULE_ID, "dataVersion", {
-    name: "Bestiary Data Version",
-    scope: "world",
-    config: false,
-    type: Number,
-    default: 0,
-  });
-  game.settings.register(MODULE_ID, "migrationBackup", {
-    name: "Bestiary Migration Recovery",
-    scope: "world",
-    config: false,
-    type: Object,
-    default: {},
-  });
-
-  // Legacy stores, kept so the one-time migration can read them.
-  game.settings.register(MODULE_ID, "creatureDetailLevels", {
-    name: "Legacy Detail Levels",
-    scope: "world",
-    config: false,
-    type: Object,
-    default: {},
-  });
-  game.settings.register(MODULE_ID, "creatureCustomDisplay", {
-    name: "Legacy Custom Display",
-    scope: "world",
-    config: false,
-    type: Object,
-    default: {},
-  });
-  game.settings.register(MODULE_ID, "gmOnlyDetailToggle", {
-    name: "Legacy GM Only Detail Toggle",
-    scope: "world",
-    config: false,
-    type: Boolean,
-    default: false,
-  });
 }
 
 function registerWorldOptions({ onRefreshCards }) {
@@ -248,7 +211,7 @@ function registerKeybindings() {
   game.keybindings.register(MODULE_ID, "openBestiary", {
     name: "BESTIARY.Keybinding.Open",
     hint: "BESTIARY.Keybinding.OpenHint",
-    editable: [{ key: "KeyB", modifiers: ["Shift"] }],
+    editable: [{ key: "KeyB" }],
     onDown: () => {
       if (!game.bestiaryJournal) return false;
       game.bestiaryJournal.toggle();

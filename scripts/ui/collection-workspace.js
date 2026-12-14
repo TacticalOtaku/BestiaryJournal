@@ -8,19 +8,23 @@ import { PARTY_VIEWER } from "../core/knowledge-lens.js";
 import { getBestiaryData, getBestiaryKnowledge } from "../foundry/bestiary-store.js";
 import { runCommand } from "../foundry/command-feedback.js";
 import { confirmDialog, formatCount, localize, resolveUuid } from "../foundry/foundry-runtime.js";
-import { exportBestiary, exportCreatureEntry } from "../foundry/transfer.js";
-import { BestiaryBulkImport } from "./bulk-import.js";
-import { BestiaryBulkResearch } from "./bulk-research.js";
+import { exportBestiary, exportCreatureEntry } from "../foundry/world/transfer.js";
+import { BestiaryBulkImport } from "./editors/bulk-import.js";
+import { BestiaryBulkResearch } from "./editors/bulk-research.js";
 import { postCreatureToChat } from "./creature-cards.js";
 import { UNGROUPED_ID, buildCreatureRows, rowInputs, summarizeRows } from "./creature-rows.js";
-import { BestiaryEntryEditor } from "./entry-editor.js";
-import { BestiaryKnowledgeBoard } from "./knowledge-board.js";
+import { BestiaryEntryEditor } from "./editors/entry-editor.js";
+import { BestiaryKnowledgeBoard } from "./editors/knowledge-board.js";
 import { buildFamilyGroups } from "./section-model.js";
-import { BestiaryTileEditor } from "./tile-editor.js";
-import { showContextMenu } from "./ui-effects.js";
+import { BestiaryTileEditor } from "./editors/tile-editor.js";
+import { showContextMenu } from "./shared/ui-effects.js";
 
 /** Prepares template context for a collection workspace inside BestiaryApp. */
-export async function prepareCollectionContext({ sectionId, inputs: sharedInputs = null }) {
+export async function prepareCollectionContext({
+  sectionId,
+  inputs: sharedInputs = null,
+  prefetchedRows = null,
+}) {
   const data = sharedInputs?.data ?? getBestiaryData();
   const knowledge = sharedInputs?.knowledge ?? getBestiaryKnowledge();
   const found = data.sections.find((item) => item.id === sectionId);
@@ -30,10 +34,10 @@ export async function prepareCollectionContext({ sectionId, inputs: sharedInputs
 
   const visibleSections = selectVisibleSections(data, game.user);
   const inputs = sharedInputs ?? (await rowInputs(visibleSections, { data, knowledge }));
-  const creatures = buildCreatureRows([section], inputs);
+  const creatures = prefetchedRows ?? buildCreatureRows([section], inputs);
   const families = selectVisibleFamilies(section, game.user);
-  const groups = buildFamilyGroups(section, families, creatures, isGM);
-  const { progress } = summarizeRows(creatures);
+  const groups = buildFamilyGroups(section, families, creatures, isGM, inputs.tiers);
+  const { progress } = summarizeRows(creatures, inputs.tiers);
 
   return {
     missing: false,

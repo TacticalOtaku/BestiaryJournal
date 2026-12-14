@@ -4,7 +4,7 @@ import { UNGROUPED_ID, UNIDENTIFIED_ID, summarizeRows } from "./creature-rows.js
 /** What a collection window shows around its rows: family groups. */
 
 /** The family groups of a collection; a player sees only groups with creatures in them. */
-export function buildFamilyGroups(section, families, creatures, isGM) {
+export function buildFamilyGroups(section, families, creatures, isGM, tiers) {
   const groups = families.map((family) => ({
     id: family.id,
     name: family.name,
@@ -42,7 +42,7 @@ export function buildFamilyGroups(section, families, creatures, isGM) {
   return groups
     .filter((group) => isGM || group.creatures.length)
     .map((group) => {
-      const { progress } = summarizeRows(group.creatures);
+      const { progress } = summarizeRows(group.creatures, tiers);
       return {
         ...group,
         count: group.creatures.length,

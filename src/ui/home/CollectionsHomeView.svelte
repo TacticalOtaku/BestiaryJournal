@@ -1,7 +1,7 @@
 <script>
   import { onMount } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
-  import { splitDisplayName } from "../../../scripts/core/display-names.js";
+  import { compareText, splitDisplayName } from "../../../scripts/core/display-names.js";
   import { formatCount, localize } from "../../../scripts/foundry/foundry-runtime.js";
   import {
     animateViewPanel,
@@ -77,9 +77,9 @@
   const visibleSections = $derived.by(() => {
     const filtered = sections.filter((section) => {
       if (normalizedQuery) {
-        const haystack =
-          `${section.searchText ?? section.name ?? ""} ${section.creatureSearchText ?? ""}`.toLocaleLowerCase();
-        if (!haystack.includes(normalizedQuery)) return false;
+        const sectionText = section.searchText ?? (section.name ?? "").toLocaleLowerCase();
+        const creatureText = section.creatureSearchText ?? "";
+        if (!sectionText.includes(normalizedQuery) && !creatureText.includes(normalizedQuery)) return false;
       }
 
       const pct = sectionPercent(section);
@@ -96,13 +96,13 @@
 
     if (sortMode === "default") return filtered;
     return filtered.toSorted((a, b) => {
-      if (sortMode === "name-asc") return a.name.localeCompare(b.name);
-      if (sortMode === "name-desc") return b.name.localeCompare(a.name);
+      if (sortMode === "name-asc") return compareText(a.name, b.name);
+      if (sortMode === "name-desc") return compareText(b.name, a.name);
       if (sortMode === "progress-desc") {
-        return sectionPercent(b) - sectionPercent(a) || a.name.localeCompare(b.name);
+        return sectionPercent(b) - sectionPercent(a) || compareText(a.name, b.name);
       }
       if (sortMode === "count-desc") {
-        return (b.creatureCount ?? 0) - (a.creatureCount ?? 0) || a.name.localeCompare(b.name);
+        return (b.creatureCount ?? 0) - (a.creatureCount ?? 0) || compareText(a.name, b.name);
       }
       return 0;
     });

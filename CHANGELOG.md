@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.9.0
+
+### Changed
+
+- **Foundry VTT 14.371 & D&D 5e 6.1.2 Baseline**: Updated module compatibility to Foundry VTT `14.371` (maximum `14`) and `dnd5e` `6.1.2`, and verified compatibility with current ecosystem modules (`tidy5e-sheet 15.2.0`, `midi-qol 14.7.3`, `dae 14.6.12`).
+- **Tile Editor Migrated to Svelte 5**: Rebuilt `BestiaryTileEditor` (`src/ui/editors/TileEditorView.svelte`) on Svelte 5 with Obsidian and Warm Parchment styling and cover-derived ambient glow, replacing the last Handlebars template in the module.
+- **Default Keybinding Changed to `B`**: Rebound `openBestiary` from `Shift + B` to `B` and updated keybinding hints and documentation accordingly.
+- **Rendering, Cache & Sorting Performance**: Added `extractCreatureSummary()` and `getCreatureSummaries()` for collection grids, rosters, and notices; skipped `creature-cache` invalidation on non-NPC actors; added a structural `WeakMap` index to `getEntryContexts()`; shared a cached `Intl.Collator` helper (`compareText()`) across scripts and Svelte views; eliminated duplicate row/tier computation across `BestiaryApp`, `prepareCollectionContext()`, `buildCreatureRows()`, and `buildStatblock()`; batched `refreshBestiaryChatLinks()` snapshots; and deduplicated concurrent cover glow image decodes in `ambient-color.js`.
+- **Layer & Module Structure Cleanup**: Extracted `scripts/core/bestiary-schema.js` from `bestiary-domain.js` to break the `core` import cycle, moved `chat-links.js` into `scripts/ui/`, organized higher-level world hooks into `scripts/foundry/world/`, editors into `scripts/ui/editors/`, UI primitives into `scripts/ui/shared/`, and grouped unit tests into matching layer folders (`deslop-please` clean with zero cycles or wide directories).
+
+### Fixed
+
+- **Research Skill Checks on dnd5e 6.1.2**: Updated `readResearchRoll()` to read `CheckMessageData` (`type === "check"` and `system.skill`) instead of the removed `flags.dnd5e.roll` flag.
+- **Movement Speeds, Item Properties, Activities & Uses**: Updated `extractMovement()` to read `movement.speeds`, fixed `collectWeaponProperties()` and `collectEquipmentProperties()` to iterate `Set` properties (`system.properties` and `system.rarities`), updated `extractItemActivities()` and `formatTarget()` for `activation.value`, `activity.labels`, and `TargetField` (`template`/`affects`), read `uses.max` directly so remaining `uses.value` is never treated as max, and aligned `_weightUnitLabel()` with `dnd5e` weight unit keys (`lb`, `kg`, `tn`).
+- **Sharing Rest Hook & Sheet Header Action**: Added `dnd5e.restCompleted` listener in `registerSharingClock()`, and set an explicit `action: "bestiaryMenu"` ID on `getHeaderControlsActorSheetV2` so Foundry v14 and Tidy5e header buttons render cleanly.
+
+### Removed
+
+- **Handlebars Template Stack & Pre-0.2 Migrations**: Removed `templates/tile-editor.hbs`, `styles/editors.css`, `HandlebarsApplicationMixin` boilerplate, pre-0.2 `0.1.x` schema migrations (`dataVersion`, `migrationBackup`, `creatureDetailLevels`, `creatureCustomDisplay`, `gmOnlyDetailToggle`), `journal-directory.js` jQuery/v12 fallbacks, and obsolete `dnd5e` pre-4.0 / `section.img` / `pack.metadata.package` fallbacks.
+
+### Validation
+
+- 199 automated unit tests pass, together with Vite production build, ESLint (`0` errors/warnings), project/manifest/locale validation (`60` scripts, `17` UI sources, `2` locales), and `deslop-please --lang typescript`.
+
 ## 0.8.4
 
 ### Fixed

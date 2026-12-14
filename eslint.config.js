@@ -13,7 +13,6 @@ const foundryGlobals = Object.fromEntries(
     "Hooks",
     "CONFIG",
     "CONST",
-    "Handlebars",
     "fromUuid",
     "fromUuidSync",
     "ChatMessage",

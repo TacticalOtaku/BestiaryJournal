@@ -3,6 +3,7 @@ export const DEFAULT_GLOW_LIGHT = { r: 140, g: 128, b: 108, a: 0.12 };
 
 const SAMPLE_SIZE = 20;
 const colorCache = new Map();
+const pendingLoads = new Map();
 let sampleCtx = null;
 
 function getSampleContext() {
@@ -69,17 +70,25 @@ export function getCachedCoverGlowColor(src) {
 export function loadCoverGlowColor(src) {
   if (!src || typeof Image === "undefined") return Promise.resolve(null);
   if (colorCache.has(src)) return Promise.resolve(colorCache.get(src));
+  if (pendingLoads.has(src)) return pendingLoads.get(src);
 
-  return new Promise((resolve) => {
+  const pending = new Promise((resolve) => {
     const img = new Image();
+    img.decoding = "async";
     if (/^https?:/i.test(src)) img.crossOrigin = "anonymous";
-    img.onload = () => resolve(extractCoverGlowColor(img, src));
+    const finish = (color) => {
+      pendingLoads.delete(src);
+      resolve(color);
+    };
+    img.onload = () => finish(extractCoverGlowColor(img, src));
     img.onerror = () => {
       colorCache.set(src, null);
-      resolve(null);
+      finish(null);
     };
     img.src = src;
   });
+  pendingLoads.set(src, pending);
+  return pending;
 }
 
 /**
@@ -131,11 +140,7 @@ export function extractCoverGlowColor(imgEl, src) {
     }
 
     const avgHsl = rgbToHsl(sumR / totalW, sumG / totalW, sumB / totalW);
-    const result = hslToRgb(
-      avgHsl.h,
-      clamp(avgHsl.s, 0.55, 0.88),
-      clamp(avgHsl.l, 0.5, 0.66),
-    );
+    const result = hslToRgb(avgHsl.h, clamp(avgHsl.s, 0.55, 0.88), clamp(avgHsl.l, 0.5, 0.66));
     colorCache.set(src, result);
     return result;
   } catch {

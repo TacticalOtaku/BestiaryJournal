@@ -3,7 +3,7 @@
   import { SvelteSet } from "svelte/reactivity";
   import gsap from "gsap";
   import { compareCollectionCards } from "../../../scripts/core/collection-filter.js";
-  import { splitDisplayName } from "../../../scripts/core/display-names.js";
+  import { compareText, splitDisplayName } from "../../../scripts/core/display-names.js";
   import { UNIDENTIFIED_ID } from "../../../scripts/ui/creature-rows.js";
   import { formatCount, localize } from "../../../scripts/foundry/foundry-runtime.js";
   import {
@@ -100,12 +100,14 @@
     return true;
   }
 
+  function matchesCreatureSearch(creature, queryText) {
+    if ((creature.searchText ?? "").includes(queryText)) return true;
+    return !creature.knowsName && (creature.name ?? "").toLocaleLowerCase().includes(queryText);
+  }
+
   function filterCreatureList(list) {
     const filtered = list.filter((creature) => {
-      if (normalizedQuery) {
-        const hay = `${creature.searchText ?? ""} ${creature.name ?? ""}`.toLocaleLowerCase();
-        if (!hay.includes(normalizedQuery)) return false;
-      }
+      if (normalizedQuery && !matchesCreatureSearch(creature, normalizedQuery)) return false;
       if (!matchesProgress(creatureStatus(creature), true)) return false;
       if (isGM && onlyHidden && !creature.isHidden) return false;
       return true;
@@ -119,9 +121,7 @@
       if (normalizedQuery) {
         const familyMatch = family.name.toLocaleLowerCase().includes(normalizedQuery);
         const childMatch = (family.creatures ?? []).some((creature) =>
-          `${creature.searchText ?? ""} ${creature.name ?? ""}`
-            .toLocaleLowerCase()
-            .includes(normalizedQuery),
+          matchesCreatureSearch(creature, normalizedQuery),
         );
         if (!familyMatch && !childMatch) return false;
       }
@@ -131,11 +131,11 @@
     });
 
     return filtered.toSorted((a, b) => {
-      if (sortMode === "name-desc") return b.name.localeCompare(a.name);
+      if (sortMode === "name-desc") return compareText(b.name, a.name);
       if (sortMode === "progress-desc") {
-        return familyPercent(b) - familyPercent(a) || a.name.localeCompare(b.name);
+        return familyPercent(b) - familyPercent(a) || compareText(a.name, b.name);
       }
-      return a.name.localeCompare(b.name);
+      return compareText(a.name, b.name);
     });
   });
 

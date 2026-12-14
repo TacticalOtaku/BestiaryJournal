@@ -1,5 +1,5 @@
 import { LEGACY_NEVER_TIER, MAX_RESEARCH_TIER, NEVER_TIER } from "./research-model.js";
-import { normalizeBestiaryData } from "./bestiary-domain.js";
+import { normalizeBestiaryData } from "./bestiary-schema.js";
 
 /**
  * Importing a bestiary snapshot: merging it into the collections or replacing them, and the plan the GM confirms

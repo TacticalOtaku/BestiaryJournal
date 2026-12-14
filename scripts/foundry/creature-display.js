@@ -52,11 +52,17 @@ export async function setWorldBlockTiers(tiers, maxTier = getWorldMaxResearchTie
 }
 
 /** What `viewer` knows about a creature; `data` and `knowledge` are the caller's snapshot of the world. */
-export function knowledgeLensFor({ data, knowledge }, viewer, uuid) {
-  const maxTier = getWorldMaxResearchTier();
+export function knowledgeLensFor(
+  { data, knowledge },
+  viewer,
+  uuid,
+  { tiers = getWorldResearchTiers(), worldTiers = getWorldBlockTiers(), players = null } = {},
+) {
+  const maxTier = maxResearchTier(tiers);
+  const partyUsers = viewer?.isParty ? (players ?? getPlayerUsers()) : [];
   return createKnowledgeLens({
-    tier: viewerTier(knowledge, viewer, uuid, viewer?.isParty ? getPlayerUsers() : [], maxTier),
-    worldTiers: getWorldBlockTiers(),
+    tier: viewerTier(knowledge, viewer, uuid, partyUsers, maxTier),
+    worldTiers,
     entries: playerEntryContexts(data, uuid).map(({ entry }) => entry),
     maxTier,
   });
@@ -66,16 +72,20 @@ export function knowledgeLensFor({ data, knowledge }, viewer, uuid) {
  * The GM's tier editor for one collection entry. Players get the lowest threshold of every collection they
  * see (docs/adr/0001), so a block another collection opens earlier names that collection.
  */
-export function buildEntryTierMatrix(data, uuid, sectionId, entry) {
-  const world = getWorldBlockTiers();
-  const tiers = getWorldResearchTiers();
+export function buildEntryTierMatrix(
+  data,
+  uuid,
+  sectionId,
+  entry,
+  { tiers = getWorldResearchTiers(), worldTiers = getWorldBlockTiers() } = {},
+) {
   const maxTier = maxResearchTier(tiers);
-  const own = resolveBlockTiers(world, entry?.blockTiers, maxTier);
+  const own = resolveBlockTiers(worldTiers, entry?.blockTiers, maxTier);
   const others = playerEntryContexts(data, uuid)
     .filter(({ section }) => section.id !== sectionId)
     .map(({ section, entry: other }) => ({
       name: section.name,
-      tiers: resolveBlockTiers(world, other.blockTiers, maxTier),
+      tiers: resolveBlockTiers(worldTiers, other.blockTiers, maxTier),
     }));
   const openedIn = (key) =>
     others.reduce(

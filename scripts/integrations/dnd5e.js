@@ -1,11 +1,16 @@
-import {
-  enrichHtml,
-  getDnd5eConfig,
-  hasTranslation,
-  localize,
-  simplifyDnd5eBonus,
-} from "../foundry/foundry-runtime.js";
 import { log } from "../core/logger.js";
+
+function localize(key) {
+  return game.i18n.localize(key);
+}
+
+function hasTranslation(key) {
+  return !!game.i18n.has?.(key);
+}
+
+export function getDnd5eConfig() {
+  return CONFIG.DND5E ?? {};
+}
 
 // ── Text enrichment ──
 
@@ -13,7 +18,7 @@ export async function enrichText(text, options = {}) {
   if (!text) return "";
   try {
     const relativeTo = options.item ?? options.actor ?? undefined;
-    return await enrichHtml(text, {
+    return await foundry.applications.ux.TextEditor.implementation.enrichHTML(text, {
       secrets: false,
       documents: true,
       links: true,
@@ -31,19 +36,27 @@ export async function enrichText(text, options = {}) {
 
 // ── NPC data extraction ──
 
-export async function extractCreatureData(actor, { enrich = false } = {}) {
+/** Lightweight vitals/identity subset needed for library grids, knowledge boards, and notices. */
+export function extractCreatureSummary(actor) {
   const system = actor.system ?? {};
-  const creature = {
+  return {
     id: actor.id,
     uuid: actor.uuid,
     name: actor.name,
     img: actor.img,
     prototypeToken: actor.prototypeToken?.texture?.src ?? actor.img,
-    ...extractAbilitiesAndSkills(system),
     ...extractMovement(system),
+    ...extractIdentityAndVitals(system),
+  };
+}
+
+export async function extractCreatureData(actor, { enrich = false } = {}) {
+  const system = actor.system ?? {};
+  const creature = {
+    ...extractCreatureSummary(actor),
+    ...extractAbilitiesAndSkills(system),
     ...extractTraitsAndSenses(system),
     damageModifications: extractDamageModifications(actor),
-    ...extractIdentityAndVitals(system),
     ...categorizeActorItems(actor),
     // dnd5e keeps a player-facing biography next to the full one; prefer it
     // when the GM wrote one, otherwise fall back to the main text (its
@@ -81,9 +94,10 @@ function extractAbilitiesAndSkills(system) {
 
 function extractMovement(system) {
   const movement = system.attributes?.movement ?? {};
+  const rawSpeeds = movement.speeds ?? {};
   const speeds = {};
   for (const key of ["walk", "burrow", "climb", "fly", "swim"]) {
-    const numeric = Number(movement[key]);
+    const numeric = Number(rawSpeeds[key]);
     if (Number.isFinite(numeric) && numeric > 0) speeds[key] = numeric;
   }
 
@@ -113,7 +127,7 @@ function extractTraitsAndSenses(system) {
     conditionImmunities: _traitArray(system.traits?.ci, dnd5e.conditionTypes, "Conditions"),
     languages: _traitArray(system.traits?.languages, dnd5e.languages, "Languages"),
     senses,
-    senseUnits: sensesData.units ?? senseRanges.units ?? "ft",
+    senseUnits: sensesData.units ?? "ft",
   };
 }
 
@@ -126,8 +140,12 @@ function extractDamageModifications(actor) {
   const damageTypes = getDnd5eConfig().damageTypes ?? {};
   const amounts = actor.system?.traits?.dm?.amount ?? {};
   const rollData = actor.getRollData?.({ deterministic: true }) ?? {};
+  const simplify = globalThis.dnd5e?.utils?.simplifyBonus;
   const totals = Object.entries(amounts)
-    .map(([key, formula]) => ({ key, amount: simplifyDnd5eBonus(formula, rollData) }))
+    .map(([key, formula]) => ({
+      key,
+      amount: simplify ? simplify(formula, rollData) : Number(formula) || 0,
+    }))
     .filter(({ amount }) => Number.isFinite(amount) && amount !== 0);
   const typeKeys = Object.keys(damageTypes);
   const coversAll =
@@ -213,7 +231,7 @@ function categorizeItem(item, itemData, buckets) {
   if (activation === "legendary") return buckets.legendaryActions.push(itemData);
   if (activation === "action" || activation === "attack") return buckets.actions.push(itemData);
 
-  const inventoryTypes = ["equipment", "consumable", "tool", "loot", "container", "backpack", "weapon"];
+  const inventoryTypes = ["equipment", "consumable", "tool", "loot", "container", "weapon"];
   if (inventoryTypes.includes(item.type)) return buckets.inventory.push(itemData);
   if (item.type === "feat" && item.system.type?.value === "legendary") {
     return buckets.legendaryActions.push(itemData);
@@ -293,7 +311,6 @@ const ITEM_META_HANDLERS = {
   tool: appendEquipmentMeta,
   loot: appendEquipmentMeta,
   container: appendEquipmentMeta,
-  backpack: appendEquipmentMeta,
   feat: appendFeatMeta,
 };
 
@@ -349,20 +366,19 @@ export function extractItemActivities(item) {
   const activities = _collectionValues(item.system?.activities);
   return activities.map((activity, index) => {
     const activationType = activity?.activation?.type ?? "";
-    // `type` first: attack activities report `actionType` as mwak/rwak/msak/rsak.
-    const actionType = activity?.type ?? activity?.actionType ?? "";
+    const actionType = activity?.type ?? "";
     const attack = formatActivityAttack(activity);
     const damage = formatActivityDamage(activity);
     const save = formatActivitySave(activity);
-    const range = formatRange(activity?.range);
-    const target = formatTarget(activity?.target);
-    const cost = activity?.activation?.cost;
+    const range = _labelText(activity?.labels?.range) || formatRange(activity?.range);
+    const target = _labelText(activity?.labels?.target) || formatTarget(activity?.target);
+    const cost = activity?.activation?.value;
 
     return {
       id: activity?.id ?? `${item.id}-activity-${index}`,
       name: activity?.name ?? localizeActivityType(actionType || activationType || "activity"),
       typeLabel: localizeActivityType(actionType || activationType || "activity"),
-      activationLabel: localizeActivationType(activationType, cost),
+      activationLabel: localizeActivationType(activationType, cost, activity?.labels?.activation),
       attack,
       damage,
       save,
@@ -397,10 +413,9 @@ function formatActivityDamage(activity) {
 function formatActivitySave(activity) {
   const save = activity?.save;
   if (!save) return "";
-  const dc = save.dc?.value ?? save.dc ?? "";
-  // dnd5e 5.x keeps the save abilities in a Set; one save may allow several.
-  const abilities =
-    save.ability instanceof Set ? [...save.ability] : [save.ability ?? save.type].filter(Boolean);
+  const dc = save.dc?.value ?? "";
+  // dnd5e keeps the save abilities in a Set; one save may allow several.
+  const abilities = save.ability instanceof Set ? [...save.ability] : [save.ability].filter(Boolean);
   const pieces = [];
   if (abilities.length) pieces.push(abilities.map(localizeAbilityShort).join("/"));
   if (dc !== "") pieces.push(`DC ${dc}`);
@@ -411,7 +426,7 @@ function formatRange(range) {
   if (!range) return "";
   const value = range.value ?? range.reach ?? "";
   const long = range.long ?? "";
-  const units = formatDistanceUnit(range.units ?? range.unit ?? "");
+  const units = formatDistanceUnit(range.units ?? "");
   if (!value && !long) return "";
   if (value && long) return `${value}/${long}${units ? ` ${units}` : ""}`;
   return `${value || long}${units ? ` ${units}` : ""}`;
@@ -419,45 +434,49 @@ function formatRange(range) {
 
 function formatTarget(target) {
   if (!target) return "";
-  const value = target.value ?? target.count ?? "";
-  const type = target.type ?? target.template?.type ?? "";
-  if (!value && !type) return "";
-  return [value, localizeTargetType(type)].filter(Boolean).join(" ");
+  const prepared = _labelText(target.template?.label ?? target.affects?.labels?.sheet);
+  if (prepared) return prepared;
+
+  const tpl = target.template;
+  if (tpl?.type) {
+    const parts = [];
+    if (tpl.count && Number(tpl.count) > 1) parts.push(`${tpl.count} ×`);
+    if (tpl.size) {
+      const unit = formatDistanceUnit(tpl.units ?? "");
+      parts.push(unit ? `${tpl.size} ${unit}` : String(tpl.size));
+    }
+    parts.push(_labelText(getDnd5eConfig().areaTargetTypes?.[tpl.type]?.label) || tpl.type);
+    return parts.filter(Boolean).join(" ");
+  }
+
+  const affects = target.affects;
+  if (!affects?.type && !affects?.count) return "";
+  return [affects.count, localizeTargetType(affects.type)].filter(Boolean).join(" ");
 }
 
 function formatUses(uses) {
   if (!uses) return "";
-  const spent = uses.spent ?? 0;
-  const max = uses.max ?? uses.value ?? "";
+  const max = uses.max;
   if (max === "" || max === null || max === undefined || !Number(max)) return "";
-  return `${Math.max(Number(max) - Number(spent || 0), 0)}/${max}`;
+  const spent = Number(uses.spent || 0);
+  return `${Math.max(Number(max) - spent, 0)}/${max}`;
 }
 
 function formatWeight(weight, fallback = "") {
-  if (weight === null || weight === undefined || weight === "") return _labelText(fallback);
-  if (typeof weight === "number" || typeof weight === "string") return String(weight);
-
-  if (typeof weight === "object") {
-    const value = _numericValue(weight.value ?? weight.amount ?? weight.weight);
-    const unitKey = _traitKey(weight.units ?? weight.unit ?? weight.type).toLowerCase();
-    const unit = _weightUnitLabel(unitKey);
-    if (value !== null && unit) return `${value} ${unit}`;
-
-    const fallbackText = _labelText(fallback);
-    if (fallbackText) return fallbackText;
-    if (value !== null) return String(value);
-
-    return _labelText(weight.label ?? weight.name);
-  }
-
-  return "";
+  if (!weight || typeof weight !== "object") return _labelText(fallback);
+  const value = _numericValue(weight.value);
+  if (!value) return _labelText(fallback);
+  const unit = _weightUnitLabel(weight.units);
+  return unit ? `${value} ${unit}` : String(value);
 }
 
 function _weightUnitLabel(unit) {
-  if (["lb", "lbs", "pound", "pounds"].includes(unit)) return localize("BESTIARY.UnitPounds");
-  if (["kg", "kgs", "kilogram", "kilograms"].includes(unit)) return localize("BESTIARY.UnitKilograms");
-  if (["ton", "tons"].includes(unit)) return localize("BESTIARY.UnitTons");
-  return unit;
+  if (!unit) return "";
+  const key = String(unit).toLowerCase();
+  if (key === "lb") return localize("BESTIARY.UnitPounds");
+  if (key === "kg") return localize("BESTIARY.UnitKilograms");
+  if (key === "tn") return localize("BESTIARY.UnitTons");
+  return _labelText(getDnd5eConfig().weightUnits?.[unit]?.abbreviation) || String(unit);
 }
 
 function collectDamageSummary(activities) {
@@ -468,13 +487,14 @@ function collectActivationSummary(activities) {
   return joinList(activities.map((a) => a.activationLabel).filter(Boolean));
 }
 
+function collectItemProperties(system) {
+  const raw = system?.properties;
+  if (!raw || typeof raw[Symbol.iterator] !== "function") return [];
+  return [...raw].filter(Boolean).map(localizeProperty);
+}
+
 function collectWeaponProperties(system) {
-  const props = [];
-  for (const [key, enabled] of Object.entries(system.properties ?? {})) {
-    if (!enabled) continue;
-    props.push(localizeProperty(key));
-  }
-  return props;
+  return collectItemProperties(system);
 }
 
 function collectEquipmentProperties(item, system) {
@@ -483,7 +503,14 @@ function collectEquipmentProperties(item, system) {
   if (system.armor?.type) props.push(localizeItemType(item.type, system.armor.type));
   if (system.equipped) props.push(localize("BESTIARY.ItemEquipped"));
   if (system.attuned) props.push(localize("BESTIARY.ItemAttuned"));
-  if (system.rarity) props.push(localizeRarity(system.rarity));
+  const rarities =
+    system.rarities instanceof Set ? [...system.rarities] : system.rarity ? [system.rarity] : [];
+  for (const rarity of rarities) {
+    props.push(localizeRarity(rarity));
+  }
+  for (const prop of collectItemProperties(system)) {
+    if (!props.includes(prop)) props.push(prop);
+  }
   return props;
 }
 
@@ -532,23 +559,27 @@ function localizeActivityType(type) {
     cast: "BESTIARY.ActivityCast",
     activity: "BESTIARY.Activity",
   };
-  return localize(map[type] ?? map.activity);
+  if (map[type]) return localize(map[type]);
+  const dnd5eTitle = _labelText(getDnd5eConfig().activityTypes?.[type]?.documentClass?.metadata?.title);
+  return dnd5eTitle || localize(map.activity);
 }
 
-function localizeActivationType(type, cost) {
-  if (!type || type === "none") return "";
+function localizeActivationType(type, value, preparedLabel = "") {
+  if (!type || type === "none") return _labelText(preparedLabel);
   const map = {
     action: "BESTIARY.ActivityAction",
     bonus: "BESTIARY.ActivityBonus",
     reaction: "BESTIARY.ActivityReaction",
     legendary: "BESTIARY.ActivityLegendary",
   };
-  // The module's own wording for the common types, the system's labels
-  // (already localized by dnd5e) for everything else.
-  const label = map[type]
-    ? localize(map[type])
-    : _labelText(getDnd5eConfig().activityActivationTypes?.[type]?.label) || type;
-  return cost && cost > 1 ? `${cost} ${label}` : label;
+  // The module's own wording for the common types, dnd5e's prepared/config labels for everything else.
+  if (map[type]) {
+    const label = localize(map[type]);
+    return value && Number(value) > 1 ? `${value} ${label}` : label;
+  }
+  return (
+    _labelText(preparedLabel) || _labelText(getDnd5eConfig().activityActivationTypes?.[type]?.label) || type
+  );
 }
 
 function localizeTargetType(type) {
@@ -699,12 +730,13 @@ export function readCreatureTraits(source) {
 /** What a chat message says about the roll in it, as far as judging a research roll goes; null without a message. */
 export function readResearchRoll(message) {
   if (!message) return null;
-  const roll = message.getFlag?.("dnd5e", "roll");
+  const skill =
+    message.type === "check" && typeof message.system?.skill === "string" ? message.system.skill : "";
   return {
-    authorId: message.author?.id ?? message.user?.id ?? message.author ?? null,
+    authorId: message.author?.id ?? (typeof message.author === "string" ? message.author : null),
     actorId: message.speaker?.actor ?? "",
-    isSkillCheck: roll?.type === "skill",
-    skill: String(roll?.skillId ?? ""),
+    isSkillCheck: message.type === "check" && !!skill,
+    skill,
     total: Number(message.rolls?.[0]?.total),
     at: Number(message.timestamp ?? 0),
   };

@@ -1,5 +1,11 @@
-import { getCreatureData } from "../foundry/creature-cache.js";
-import { MIN_RESEARCH_TIER, isGmTier, itemTierKey, resolveCreatureResearch } from "../core/research-model.js";
+import { getCreatureData } from "../foundry/world/creature-cache.js";
+import {
+  MIN_RESEARCH_TIER,
+  isGmTier,
+  itemTierKey,
+  maxResearchTier,
+  resolveCreatureResearch,
+} from "../core/research-model.js";
 import { playerEntryContexts } from "../core/knowledge-lens.js";
 import {
   BESTIARY_COMMANDS,
@@ -14,7 +20,8 @@ import { getBestiaryData, getBestiaryKnowledge, getBestiarySocial } from "../fou
 import { reportCommandError, runCommand } from "../foundry/command-feedback.js";
 import {
   buildEntryTierMatrix,
-  getWorldMaxResearchTier,
+  getWorldBlockTiers,
+  getWorldResearchTiers,
   knowledgeLensFor,
   localizedTierChoices,
 } from "../foundry/creature-display.js";
@@ -39,7 +46,7 @@ import {
   researchActors,
   runResearchCheck,
   skillLabel,
-} from "../foundry/research.js";
+} from "../foundry/world/research.js";
 import { allowedResearchSkills } from "../foundry/research-skills.js";
 import {
   getPreferredCommentChannel,
@@ -50,12 +57,12 @@ import {
   toggleFavoriteCreature,
 } from "../foundry/client-preferences.js";
 import { confirmDialog, getPlayerUsers, localize, resolveUuid } from "../foundry/foundry-runtime.js";
-import { BestiaryEntryEditor } from "./entry-editor.js";
+import { BestiaryEntryEditor } from "./editors/entry-editor.js";
 import { buildStatblock, buildTierSteps } from "./creature-statblock.js";
-import { activateTablistKeyboard } from "./ui-effects.js";
-import { markSeen } from "../foundry/knowledge-watch.js";
+import { activateTablistKeyboard } from "./shared/ui-effects.js";
+import { markSeen } from "../foundry/world/knowledge-watch.js";
 import { log } from "../core/logger.js";
-import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./svelte-bridge.js";
+import { destroySvelteView, renderSvelteHTML, replaceSvelteHTML } from "./shared/svelte-bridge.js";
 import { stampTheme } from "../foundry/theme-root.js";
 
 const { ApplicationV2 } = foundry.applications.api;
@@ -184,6 +191,10 @@ export class BestiaryCreatureView extends ApplicationV2 {
 
     const knowledge = getBestiaryKnowledge();
     const social = getBestiarySocial();
+    const tiers = getWorldResearchTiers();
+    const worldTiers = getWorldBlockTiers();
+    const maxTier = maxResearchTier(tiers);
+    const players = real.isGM ? getPlayerUsers() : [];
 
     const contexts = getEntryContexts(data, this.actorUuid);
     const context =
@@ -192,7 +203,11 @@ export class BestiaryCreatureView extends ApplicationV2 {
     this.sectionId = context?.section.id ?? this.sectionId ?? null;
     const entry = context?.entry ?? { image: {}, research: {}, blockTiers: {}, itemTiers: {} };
 
-    const lens = knowledgeLensFor({ data, knowledge }, effective, this.actorUuid);
+    const lens = knowledgeLensFor({ data, knowledge }, effective, this.actorUuid, {
+      tiers,
+      worldTiers,
+      players,
+    });
     const { tier } = lens;
     // A player opening the card has now seen what they know of it.
     if (!real.isGM)
@@ -203,6 +218,7 @@ export class BestiaryCreatureView extends ApplicationV2 {
       // does for them — otherwise the preview is not a preview.
       isGM: real.isGM && !previewUser,
       expanded: { sections: this._expandedSections, items: this._expandedItems },
+      tiers,
     });
     const { creature } = statblock;
     const locked = isCreatureLocked(data, this.actorUuid);
@@ -235,18 +251,22 @@ export class BestiaryCreatureView extends ApplicationV2 {
       showRoster: real.isGM && !previewUser,
       isPreviewing: !!previewUser,
       previewUserName: previewUser?.name ?? "",
-      previewOptions: this._buildPreviewOptions(),
+      previewOptions: this._buildPreviewOptions(players),
 
       tier,
       isGmTier: isGmTier(tier),
       tierBadge: isGmTier(tier)
         ? { label: localize("BESTIARY.Tier.GmView"), key: "gm", icon: "fa-user-shield" }
-        : describeTier(tier),
-      tierSteps: buildTierSteps(tier),
+        : describeTier(tier, tiers),
+      tierSteps: buildTierSteps(tier, tiers),
 
-      research: this._buildResearchPanel(data, creatureData, lens, locked, effective, !!previewUser),
-      knowledgeRoster: real.isGM ? buildKnowledgeRoster(knowledge, this.actorUuid) : [],
-      partyTierOptions: localizedTierChoices(null, { includeNever: false }),
+      research: this._buildResearchPanel(data, creatureData, lens, locked, effective, !!previewUser, {
+        knowledge,
+        tiers,
+        maxTier,
+      }),
+      knowledgeRoster: real.isGM ? buildKnowledgeRoster(knowledge, this.actorUuid, { tiers, players }) : [],
+      partyTierOptions: localizedTierChoices(null, { includeNever: false, tiers }),
       shareEnabled: !real.isGM && isSharingEnabled() && !locked && tier > MIN_RESEARCH_TIER,
 
       comments,
@@ -260,7 +280,9 @@ export class BestiaryCreatureView extends ApplicationV2 {
       editingCommentId: this._editingCommentId,
       isEditingComment: !!this._editingCommentId,
 
-      tierMatrix: real.isGM ? buildEntryTierMatrix(data, this.actorUuid, this.sectionId, entry) : [],
+      tierMatrix: real.isGM
+        ? buildEntryTierMatrix(data, this.actorUuid, this.sectionId, entry, { tiers, worldTiers })
+        : [],
       hasEntry: contexts.length > 0,
       rail: this._rail,
       isRailKnowledge: this._rail === "knowledge",
@@ -270,17 +292,17 @@ export class BestiaryCreatureView extends ApplicationV2 {
     };
   }
 
-  _buildPreviewOptions() {
+  _buildPreviewOptions(players = getPlayerUsers()) {
     if (!game.user.isGM) return [];
     const current = getPreviewUserId();
     return [
       { id: "", name: localize("BESTIARY.Preview.AsGm"), selected: !current },
-      ...getPlayerUsers().map((user) => ({ ...user, selected: user.id === current })),
+      ...players.map((user) => ({ ...user, selected: user.id === current })),
     ];
   }
 
   /** The research panel as `viewer` sees it; in a GM's preview it only shows, the player rolls themselves. */
-  _buildResearchPanel(data, creature, lens, locked, viewer, isPreview) {
+  _buildResearchPanel(data, creature, lens, locked, viewer, isPreview, { knowledge, tiers, maxTier } = {}) {
     if (viewer.isGM) return null;
     const { tier } = lens;
     // The same check the GM judges the roll by, whichever collection the card was opened from.
@@ -293,14 +315,15 @@ export class BestiaryCreatureView extends ApplicationV2 {
     const knowsSkill = lens.knowsSkill(config);
     // Kept off the page: the roll uses it when the player cannot pick the skill themselves.
     this._researchSkill = config.skills[0];
-    const record = getKnowledgeRecord(getBestiaryKnowledge(), viewer.id, this.actorUuid);
+    const resolvedTiers = tiers ?? getWorldResearchTiers();
+    const resolvedMaxTier = maxTier ?? maxResearchTier(resolvedTiers);
+    const record = getKnowledgeRecord(knowledge ?? getBestiaryKnowledge(), viewer.id, this.actorUuid);
     const actors = researchActors(game.users.get(viewer.id));
-    const maxTier = getWorldMaxResearchTier();
     const canRoll =
       !isPreview &&
       isResearchRollEnabled() &&
       !locked &&
-      tier < maxTier &&
+      tier < resolvedMaxTier &&
       !record?.blocked &&
       actors.length > 0;
     return {
@@ -309,8 +332,8 @@ export class BestiaryCreatureView extends ApplicationV2 {
       blocked: !!record?.blocked,
       attempts: record?.attempts ?? 0,
       dc: knowsDc ? config.dc : "?",
-      isMaxed: tier >= maxTier,
-      nextTierLabel: describeTier(Math.min(tier + 1, maxTier)).label,
+      isMaxed: tier >= resolvedMaxTier,
+      nextTierLabel: describeTier(Math.min(tier + 1, resolvedMaxTier), resolvedTiers).label,
       skills: knowsSkill ? config.skills.map((skill) => ({ value: skill, label: skillLabel(skill) })) : [],
       skillHidden: !knowsSkill,
       actors: actors.map((actor) => ({ id: actor.id, name: actor.name, img: actor.img })),

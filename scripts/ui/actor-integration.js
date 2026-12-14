@@ -3,9 +3,9 @@ import { getBestiaryData, resolveBestiaryCreatureUuid } from "../foundry/bestiar
 import { getWorldResearchTiers } from "../foundry/creature-display.js";
 import { runCommand } from "../foundry/command-feedback.js";
 import { getPlayerUsers, localize } from "../foundry/foundry-runtime.js";
-import { describeTier } from "../foundry/research.js";
+import { describeTier } from "../foundry/world/research.js";
 import { postCreatureToChat } from "./creature-cards.js";
-import { showContextMenu } from "./ui-effects.js";
+import { showContextMenu } from "./shared/ui-effects.js";
 
 /** The actor the bestiary knows: an unlinked token's base actor, never its synthetic copy. */
 function bestiaryActor(actor) {
@@ -107,6 +107,7 @@ export function registerActorIntegration() {
   Hooks.on("getHeaderControlsActorSheetV2", (sheet, controls) => {
     if (sheet.document?.type !== "npc") return;
     controls.push({
+      action: "bestiaryMenu",
       icon: "fa-solid fa-book-skull",
       label: "BESTIARY.Actor.Menu",
       onClick: (event) => openBestiaryMenu(event, sheet.document),
@@ -134,7 +135,7 @@ export function registerActorIntegration() {
         return;
       }
       const sectionId = getEntryContexts(data, uuid)[0]?.section.id ?? null;
-      postCreatureToChat({ uuid, sectionId, viewer: game.user });
+      postCreatureToChat({ uuid, sectionId });
     });
     column.append(button);
   });

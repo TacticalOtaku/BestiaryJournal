@@ -1,3 +1,4 @@
+import { compareText } from "../core/display-names.js";
 import { normalizeSocial } from "../core/bestiary-domain.js";
 import { log } from "../core/logger.js";
 
@@ -196,7 +197,7 @@ export function readJournalSocial() {
     comments.push(comment);
   }
 
-  comments.sort((left, right) => left.createdAt - right.createdAt || left.id.localeCompare(right.id));
+  comments.sort((left, right) => left.createdAt - right.createdAt || compareText(left.id, right.id));
   return { revision: legacy.revision, comments };
 }
 

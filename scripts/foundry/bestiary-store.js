@@ -1,3 +1,4 @@
+import { compareText } from "../core/display-names.js";
 import {
   BESTIARY_COMMANDS,
   BestiaryCommandError,
@@ -196,14 +197,10 @@ export async function handleBestiaryStoreSocket(message) {
   return true;
 }
 
-/**
- * Reads back the pending request a user persisted on their own document.
- * Accepts the legacy object shape so a client that has not reloaded yet still
- * gets its command applied.
- */
+/** Reads back the pending request a user persisted on their own document. */
 function readCommandRequest(user) {
   const stored = user?.getFlag?.(MODULE_ID, COMMAND_REQUEST_FLAG);
-  if (typeof stored !== "string") return stored ?? null;
+  if (typeof stored !== "string") return null;
   try {
     return JSON.parse(stored);
   } catch (error) {
@@ -320,7 +317,7 @@ function getAuthorityGm() {
   return (
     users
       .filter((user) => user.active && user.isGM)
-      .sort((left, right) => left.id.localeCompare(right.id))[0] ?? (game.user?.isGM ? game.user : null)
+      .sort((left, right) => compareText(left.id, right.id))[0] ?? (game.user?.isGM ? game.user : null)
   );
 }
 

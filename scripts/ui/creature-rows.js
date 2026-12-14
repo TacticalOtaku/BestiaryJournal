@@ -1,3 +1,4 @@
+import { maxResearchTier } from "../core/research-model.js";
 import { selectVisibleCreatureEntries } from "../core/bestiary-domain.js";
 import {
   PARTY_VIEWER,
@@ -7,14 +8,10 @@ import {
 } from "../core/knowledge-lens.js";
 import { isNewToViewer, tierProgress } from "../core/knowledge-progress.js";
 import { getFavoriteCreatureUuids } from "../foundry/client-preferences.js";
-import { getCreatureDataMany } from "../foundry/creature-cache.js";
-import {
-  getWorldMaxResearchTier,
-  getWorldBlockTiers,
-  getWorldResearchTiers,
-} from "../foundry/creature-display.js";
+import { getCreatureSummaries } from "../foundry/world/creature-cache.js";
+import { getWorldBlockTiers, getWorldResearchTiers } from "../foundry/creature-display.js";
 import { getPlayerUsers } from "../foundry/foundry-runtime.js";
-import { describeTier } from "../foundry/research.js";
+import { describeTier } from "../foundry/world/research.js";
 import { buildCreatureCard, sortByKnownName } from "./creature-cards.js";
 import { buildPartyBadge } from "./knowledge-ui.js";
 
@@ -32,18 +29,21 @@ export const UNIDENTIFIED_ID = "__unidentified__";
 /** Everything the rows read from the world, gathered once per render; `snapshot` is `{ data, knowledge }`. */
 export async function rowInputs(sections, { data, knowledge }) {
   const viewer = { id: game.user.id, isGM: game.user.isGM };
+  const tiers = getWorldResearchTiers();
   const uuids = new Set(
     sections.flatMap((section) => selectVisibleCreatureEntries(section, viewer).map((entry) => entry.uuid)),
   );
   return {
     data,
     knowledge,
+    tiers,
+    maxTier: maxResearchTier(tiers),
     worldTiers: getWorldBlockTiers(),
     viewer,
     players: getPlayerUsers(),
     seenTiers: viewer.isGM ? {} : (game.settings.get(MODULE_ID, "seenTiers") ?? {}),
     favorites: getFavoriteCreatureUuids(),
-    creatures: await getCreatureDataMany([...uuids]),
+    creatures: await getCreatureSummaries([...uuids]),
   };
 }
 
@@ -62,12 +62,13 @@ export function buildCreatureRows(sections, inputs) {
     }
   }
 
+  const tiers = inputs.tiers ?? getWorldResearchTiers();
+  const maxTier = inputs.maxTier ?? maxResearchTier(tiers);
   const rows = [];
   for (const [uuid, { entry, section, collections, addedAt }] of byUuid) {
     const creature = creatures.get(uuid) ?? null;
     // A deleted actor stays listed for the GM to clean up; players neither see nor count it.
     if (!creature && !viewer.isGM) continue;
-    const maxTier = getWorldMaxResearchTier();
     const lens = createKnowledgeLens({
       tier: viewerTier(knowledge, viewer, uuid, [], maxTier),
       worldTiers,
@@ -92,17 +93,19 @@ export function buildCreatureRows(sections, inputs) {
           ? viewerTier(knowledge, PARTY_VIEWER, uuid, players, maxTier)
           : null,
       isNew: !viewer.isGM && isNewToViewer(seenTiers[uuid], lens.tier),
-      tierBadge: viewer.isGM ? buildPartyBadge(knowledge, uuid, players) : describeTier(lens.tier),
+      tierBadge: viewer.isGM
+        ? buildPartyBadge(knowledge, uuid, players, maxTier)
+        : describeTier(lens.tier, tiers),
     });
   }
   return sortByKnownName(rows);
 }
 
 /** How many rows there are and how far the viewer got; a deleted actor is nothing to learn. */
-export function summarizeRows(rows) {
+export function summarizeRows(rows, tiers = getWorldResearchTiers()) {
   const progress = tierProgress(
     rows.filter((row) => !row.isMissing && row.progressTier !== null).map((row) => row.progressTier),
-    getWorldResearchTiers(),
+    tiers,
   );
   return { count: rows.length, progress: progress.total ? progress : null };
 }

@@ -34,7 +34,6 @@ function listFiles(directory, extension) {
 
 const scripts = [...listFiles("scripts", ".js"), ...listFiles("tools", ".mjs"), ...listFiles("tools", ".js")];
 const srcScripts = [...listFiles("src", ".js"), ...listFiles("src", ".svelte")];
-const templates = listFiles("templates", ".hbs");
 const locales = listFiles("lang", ".json");
 
 // ── Syntax ──
@@ -123,24 +122,6 @@ for (const file of scripts) {
   }
 }
 
-// ── Handlebars block balance ──
-for (const file of templates) {
-  const source = readFileSync(join(root, file), "utf8");
-  const open = [];
-  for (const match of source.matchAll(/\{\{([#/])([a-zA-Z0-9_.]+)/g)) {
-    if (match[1] === "#") {
-      open.push(match[2]);
-      continue;
-    }
-    const expected = open.pop();
-    if (expected !== match[2]) {
-      fail(`${file} closes {{/${match[2]}}} but {{#${expected ?? "nothing"}}} was open`);
-      break;
-    }
-  }
-  if (open.length) fail(`${file} leaves blocks unclosed: ${open.join(", ")}`);
-}
-
 // ── Localization ──
 function flatten(value, prefix = "", into = new Set()) {
   for (const [key, entry] of Object.entries(value ?? {})) {
@@ -167,7 +148,7 @@ const DYNAMIC_PREFIXES = [
   "BESTIARY.Count.",
 ];
 
-for (const file of [...scripts, ...srcScripts, ...templates]) {
+for (const file of [...scripts, ...srcScripts]) {
   const source = readFileSync(join(root, file), "utf8");
   for (const match of source.matchAll(KEY_PATTERN)) {
     // Keys assembled at runtime (`BESTIARY.Speed${key}`) cannot be checked.
@@ -212,5 +193,5 @@ if (problems.length) {
 }
 
 console.log(
-  `Checked ${scripts.length} scripts, ${templates.length} templates, ${locales.length} locales — all good.`,
+  `Checked ${scripts.length} scripts, ${srcScripts.length} UI sources, ${locales.length} locales — all good.`,
 );

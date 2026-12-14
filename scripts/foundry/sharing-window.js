@@ -63,6 +63,9 @@ function stampPlayers(actors, field) {
  * a rest that changes nothing and posts no message goes unnoticed.
  */
 export function registerSharingClock(isAuthority) {
+  Hooks.on("dnd5e.restCompleted", (actor) => {
+    if (actor && isAuthority()) stampPlayers([actor], "restedAt");
+  });
   Hooks.on("updateActor", (actor, changed, options) => {
     if (options.isRest && isAuthority()) stampPlayers([actor], "restedAt");
   });

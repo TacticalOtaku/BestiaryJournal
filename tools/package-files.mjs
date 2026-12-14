@@ -22,7 +22,6 @@ export const PACKAGE_ENTRIES = [
   "lang",
   "scripts",
   "styles",
-  "templates",
   "assets",
 ];
 

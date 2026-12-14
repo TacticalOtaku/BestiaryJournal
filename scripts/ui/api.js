@@ -10,7 +10,7 @@ import { getWorldMaxResearchTier } from "../foundry/creature-display.js";
 import { getPlayerUsers } from "../foundry/foundry-runtime.js";
 import { BestiaryApp } from "./bestiary-app.js";
 import { BestiaryCreatureView } from "./creature-view.js";
-import { BestiaryKnowledgeBoard } from "./knowledge-board.js";
+import { BestiaryKnowledgeBoard } from "./editors/knowledge-board.js";
 
 /** The section a caller named by id or by its exact name. */
 function findSectionRef(sectionRef) {

@@ -1,6 +1,7 @@
+import { compareText } from "../core/display-names.js";
 import { formatCR, formatDistanceUnit } from "../integrations/dnd5e.js";
 import { getWorldResearchTiers, knowledgeLensFor } from "../foundry/creature-display.js";
-import { describeTier } from "../foundry/research.js";
+import { describeTier } from "../foundry/world/research.js";
 import { buildImageView, buildThumbView, SILHOUETTE_PLACEHOLDER } from "../core/image-framing.js";
 import { getEntryContexts, selectEntryContext } from "../core/bestiary-domain.js";
 import {
@@ -98,7 +99,13 @@ function formatSpeed(creature) {
 
 /** Known names alphabetically, creatures the viewer cannot name last. */
 export function sortByKnownName(cards) {
-  return cards.toSorted((a, b) => !a.sortName - !b.sortName || a.sortName.localeCompare(b.sortName));
+  return cards.toSorted((a, b) => !a.sortName - !b.sortName || compareText(a.sortName, b.sortName));
+}
+
+function resolveCachedActor(uuid, resolvedActors) {
+  if (!resolvedActors) return resolveUuid(uuid);
+  if (!resolvedActors.has(uuid)) resolvedActors.set(uuid, resolveUuid(uuid));
+  return resolvedActors.get(uuid);
 }
 
 /**
@@ -106,22 +113,44 @@ export function sortByKnownName(cards) {
  * default), so every player in chat sees their own knowledge tier, name reveal,
  * and portrait/silhouette instead of a single shared snapshot.
  */
-export async function hydrateBestiaryChatCard(card, { uuid, sectionId = null, viewer = game.user } = {}) {
+export async function hydrateBestiaryChatCard(
+  card,
+  {
+    uuid,
+    sectionId = null,
+    viewer = game.user,
+    data: sharedData = null,
+    knowledge: sharedKnowledge = null,
+    tiers: sharedTiers = null,
+    worldTiers: sharedWorldTiers = null,
+    players: sharedPlayers = null,
+    resolvedActors = null,
+  } = {},
+) {
   if (!card || !uuid) return;
-  const data = getBestiaryData();
+  const data = sharedData ?? getBestiaryData();
   const effectiveUuid = resolveBestiaryCreatureUuid(uuid, data) ?? uuid;
   const context = selectEntryContext(data, effectiveUuid, viewer, sectionId);
-  const lens = knowledgeLensFor({ data, knowledge: getBestiaryKnowledge() }, viewer, effectiveUuid);
+  const tiers = sharedTiers ?? getWorldResearchTiers();
+  const lens = knowledgeLensFor(
+    { data, knowledge: sharedKnowledge ?? getBestiaryKnowledge() },
+    viewer,
+    effectiveUuid,
+    {
+      tiers,
+      ...(sharedWorldTiers ? { worldTiers: sharedWorldTiers } : {}),
+      ...(sharedPlayers ? { players: sharedPlayers } : {}),
+    },
+  );
   const { tier, knowsName } = lens;
   const knowsPortrait = lens.show("portrait");
 
-  const actor = await resolveUuid(effectiveUuid);
+  const actor = await resolveCachedActor(effectiveUuid, resolvedActors);
   const source = actor ?? (context?.entry ? missingCreature(context.entry) : null);
   const displayName = knowsName
     ? (source?.name ?? context?.entry?.label ?? localize("BESTIARY.Tier.UnknownName"))
     : localize("BESTIARY.Tier.UnknownName");
 
-  const tiers = getWorldResearchTiers();
   const posted = tiers[tier] ? describeTier(tier, tiers) : null;
   if (posted) {
     card.dataset.tier = posted.key;

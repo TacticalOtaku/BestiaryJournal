@@ -1,3 +1,5 @@
+import { compareText } from "../core/display-names.js";
+
 export function resolveUuid(uuid) {
   return globalThis.fromUuid(uuid);
 }
@@ -14,7 +16,7 @@ export function localize(key) {
   return game.i18n.localize(key);
 }
 
-export function hasTranslation(key) {
+function hasTranslation(key) {
   return !!game.i18n.has?.(key);
 }
 
@@ -22,16 +24,6 @@ export function hasTranslation(key) {
 export function formatCount(key, count) {
   const form = new Intl.PluralRules(game.i18n.lang).select(Number(count) || 0);
   return game.i18n.format(`${key}.${hasTranslation(`${key}.${form}`) ? form : "other"}`, { count });
-}
-
-export function getDnd5eConfig() {
-  return CONFIG.DND5E ?? {};
-}
-
-/** dnd5e's own evaluation of a deterministic bonus formula such as "-3" or "-@prof". */
-export function simplifyDnd5eBonus(bonus, rollData) {
-  const simplify = globalThis.dnd5e?.utils?.simplifyBonus;
-  return simplify ? simplify(bonus, rollData) : Number(bonus) || 0;
 }
 
 export function enrichHtml(text, options) {
@@ -52,7 +44,7 @@ export function getPlayerUsers() {
       characterName: user.character?.name ?? "",
       active: !!user.active,
     }))
-    .sort((left, right) => left.name.localeCompare(right.name));
+    .sort((left, right) => compareText(left.name, right.name));
 }
 
 export function getUserById(userId) {

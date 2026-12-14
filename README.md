@@ -10,8 +10,8 @@ Track what each player has learned about every monster across customizable resea
 
 [![Release](https://img.shields.io/github/v/release/TacticalOtaku/BestiaryJournal?style=flat-square&label=Release&color=b8860b)](https://github.com/TacticalOtaku/BestiaryJournal/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/TacticalOtaku/BestiaryJournal/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/TacticalOtaku/BestiaryJournal/actions/workflows/ci.yml)
-[![Foundry VTT](https://img.shields.io/badge/Foundry_VTT-v14_%2814.367%29-ff6400?style=flat-square)](https://foundryvtt.com/)
-[![D&D 5e](https://img.shields.io/badge/D%26D_5e-5.3.3%2B-c62828?style=flat-square)](https://github.com/foundryvtt/dnd5e)
+[![Foundry VTT](https://img.shields.io/badge/Foundry_VTT-v14_%2814.371%29-ff6400?style=flat-square)](https://foundryvtt.com/)
+[![D&D 5e](https://img.shields.io/badge/D%26D_5e-6.1.2%2B-c62828?style=flat-square)](https://github.com/foundryvtt/dnd5e)
 [![Languages](https://img.shields.io/badge/Languages-EN_%7C_RU-2e7d32?style=flat-square)](lang/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-3b82f6?style=flat-square)](LICENSE)
 
@@ -29,7 +29,7 @@ In Foundry VTT (**Setup → Add-on Modules → Install Module**), paste the **Ma
 https://github.com/TacticalOtaku/BestiaryJournal/releases/latest/download/module.json
 ```
 
-**Requirements:** Foundry VTT **14.367+** (maximum `14`), D&D 5e **`5.3.3+`**.  
+**Requirements:** Foundry VTT **14.371+** (maximum `14`), D&D 5e **`6.1.2+`**.  
 **Manual install:** Download `bestiary-journal-v<version>.zip` from [GitHub Releases](https://github.com/TacticalOtaku/BestiaryJournal/releases/latest), extract it into `Data/modules/bestiary-journal` (with `module.json` at its root), and enable **Bestiary Journal** under **Manage Modules**.
 
 ---
@@ -45,18 +45,11 @@ https://github.com/TacticalOtaku/BestiaryJournal/releases/latest/download/module
 
 ## Quick Start
 
-1. Open the bestiary with `Shift + B` or the **Journals** tab header button.
+1. Open the bestiary with `B` or the **Journals** tab header button.
 2. Create a collection and optionally organize families inside it.
 3. Populate it by dragging NPCs or actor folders, or using **Bulk Import**.
 4. Open a creature card and adjust block reveal thresholds on the **Tiers** tab if needed.
 5. Assign starting tiers on the **Knowledge** tab (or via **Party Knowledge**), or let players discover details through research rolls.
-
-### Upgrading from `0.1.x`
-
-An automatic migration runs once when an active GM enters the world, preserving backups before writing:
-
-- **Custom** detail mode maps to per-block reveal threshold overrides (**GM Only** for disabled blocks);
-- global detail settings (when **GM Only** was enabled) convert into per-player starting tiers.
 
 ---
 
@@ -106,25 +99,25 @@ Creature knowledge is tracked per player along a customizable research ladder (4
 
 ### Built for GMs & Players
 
-| For Gamemasters                                                                                   | For Players                                                          |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| **Party Knowledge** board (`creature × player`)                                                   | **New** badge and notifications on tier advances                     |
-| **Bestiary…** menu in Actor Directory & NPC sheet (`⋮`); one-click Token HUD card-to-chat button  | Personal progress bars on collection covers                          |
-| Party-wide progress on covers & **Encounter Reveal** on combat start                              | Separate **Unidentified** group hiding family spoilers               |
-| Clean reference statblocks without NPC roll clutter                                               | Per-viewer dynamic chat cards matching each recipient's knowledge    |
+| For Gamemasters                                                                                  | For Players                                                       |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| **Party Knowledge** board (`creature × player`)                                                  | **New** badge and notifications on tier advances                  |
+| **Bestiary…** menu in Actor Directory & NPC sheet (`⋮`); one-click Token HUD card-to-chat button | Personal progress bars on collection covers                       |
+| Party-wide progress on covers & **Encounter Reveal** on combat start                             | Separate **Unidentified** group hiding family spoilers            |
+| Clean reference statblocks without NPC roll clutter                                              | Per-viewer dynamic chat cards matching each recipient's knowledge |
 
 ---
 
 ## Entry Points
 
-| Entry Point          | Where to find it                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Keybinding**       | `Shift + B` by default (rebindable under _Configure Controls_)                                         |
-| **Journals sidebar** | Header button in the **Journals** tab                                                                  |
+| Entry Point          | Where to find it                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Keybinding**       | `B` by default (rebindable under _Configure Controls_)                                                       |
+| **Journals sidebar** | Header button in the **Journals** tab                                                                        |
 | **Actor actions**    | **Bestiary…** in the Actor Directory context menu and NPC sheet `⋮` menu; **Send card to chat** on Token HUD |
-| **Chat cards**       | **Send to Chat** on a creature card, Token HUD button, or **Post Party Knowledge** from a collection menu |
-| **Module Settings**  | _Configure Settings → Module Settings → Bestiary Journal_                                              |
-| **Macros & modules** | Public API `game.bestiaryJournal` — see [API.md](API.md)                                               |
+| **Chat cards**       | **Send to Chat** on a creature card, Token HUD button, or **Post Party Knowledge** from a collection menu    |
+| **Module Settings**  | _Configure Settings → Module Settings → Bestiary Journal_                                                    |
+| **Macros & modules** | Public API `game.bestiaryJournal` — see [API.md](API.md)                                                     |
 
 ---
 
